@@ -63,7 +63,7 @@ private fun todayJalali(): String {
     return "%04d-%02d-%02d".format(Locale.US, j[0], j[1], j[2])
 }
 
-class DB(context: android.content.Context) : SQLiteOpenHelper(context, "finance.db", null, 3) {
+class DB(context: android.content.Context) : SQLiteOpenHelper(context, "finance.db", null, 4) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL("CREATE TABLE entries(id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT NOT NULL, title TEXT NOT NULL, amount INTEGER NOT NULL, day TEXT NOT NULL, note TEXT)")
         db.execSQL("CREATE INDEX idx_entries_kind_day ON entries(kind, day)")
@@ -71,6 +71,7 @@ class DB(context: android.content.Context) : SQLiteOpenHelper(context, "finance.
         db.execSQL("CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,phone TEXT,note TEXT)")
         db.execSQL("CREATE TABLE IF NOT EXISTS person_transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,person_id INTEGER NOT NULL,kind TEXT NOT NULL,amount INTEGER NOT NULL,day TEXT NOT NULL,note TEXT)")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_person_tx ON person_transactions(person_id,day,id)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS monthly_budgets(month TEXT PRIMARY KEY, amount INTEGER NOT NULL)")
     }
 
     override fun onUpgrade(db: SQLiteDatabase, oldVersion: Int, newVersion: Int) {
@@ -108,6 +109,9 @@ class DB(context: android.content.Context) : SQLiteOpenHelper(context, "finance.
             db.execSQL("CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,phone TEXT,note TEXT)")
             db.execSQL("CREATE TABLE IF NOT EXISTS person_transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,person_id INTEGER NOT NULL,kind TEXT NOT NULL,amount INTEGER NOT NULL,day TEXT NOT NULL,note TEXT)")
             db.execSQL("CREATE INDEX IF NOT EXISTS idx_person_tx ON person_transactions(person_id,day,id)")
+        }
+        if (oldVersion < 4) {
+            db.execSQL("CREATE TABLE IF NOT EXISTS monthly_budgets(month TEXT PRIMARY KEY, amount INTEGER NOT NULL)")
         }
     }
 
@@ -153,6 +157,17 @@ class DB(context: android.content.Context) : SQLiteOpenHelper(context, "finance.
         val value = c.getLong(0)
         c.close()
         return value
+    }
+
+    fun budget(month: String): Long? {
+        val c = readableDatabase.rawQuery("SELECT amount FROM monthly_budgets WHERE month=?", arrayOf(month))
+        val value = if (c.moveToFirst()) c.getLong(0) else null
+        c.close()
+        return value
+    }
+
+    fun saveBudget(month: String, amount: Long) {
+        writableDatabase.execSQL("INSERT OR REPLACE INTO monthly_budgets(month,amount) VALUES(?,?)", arrayOf(month, amount))
     }
 
     fun suggestions(prefix: String): List<String> {
@@ -204,19 +219,19 @@ class MainActivity : FragmentActivity() {
     private val backupRestoreRequestCode = 7316
     private lateinit var db: DB
     private lateinit var root: LinearLayout
-    private val green = 0xFF145A43.toInt()
-    private val red = 0xFFB3261E.toInt()
-    private val success = 0xFF187A55.toInt()
-    private val ink = 0xFF202A25.toInt()
+    private val green = 0xFF0F5C4E.toInt()
+    private val red = 0xFFD66F66.toInt()
+    private val success = 0xFF16A38A.toInt()
+    private val ink = 0xFF141E1C.toInt()
     private var activeTab = 0
-    private val muted = 0xFF778078.toInt()
+    private val muted = 0xFF647470.toInt()
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = DB(this)
-        window.statusBarColor = 0xFFF4F2EC.toInt()
-        window.navigationBarColor = 0xFFF7F5F0.toInt()
+        window.statusBarColor = 0xFFF7F9F8.toInt()
+        window.navigationBarColor = 0xFFF7F9F8.toInt()
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         AppSecurity.requireFingerprint(this) { showHome() }
     }
@@ -291,11 +306,11 @@ class MainActivity : FragmentActivity() {
 
     private fun bottomNavigation(): View {
         val items = listOf(
-            Triple("⌂", "خانه", 0),
-            Triple("⇄", "تراکنش", 1),
-            Triple("♙", "اشخاص", 2),
-            Triple("▤", "گزارش", 3),
-            Triple("⋯", "بیشتر", 4)
+            Triple("⌂", "داشبورد", 0),
+            Triple("⇄", "تراکنش‌ها", 1),
+            Triple("◷", "بودجه", 2),
+            Triple("▤", "گزارش‌ها", 3),
+            Triple("⚙", "تنظیمات", 4)
         )
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
@@ -317,7 +332,7 @@ class MainActivity : FragmentActivity() {
                         text = icon
                         textSize = if (selected) 22f else 20f
                         gravity = Gravity.CENTER
-                        setTextColor(if (selected) 0xFFAD7A25.toInt() else 0xFF77736B.toInt())
+                        setTextColor(if (selected) 0xFFD99B26.toInt() else 0xFF647470.toInt())
                     })
                     addView(TextView(this@MainActivity).apply {
                         text = label
@@ -335,11 +350,7 @@ class MainActivity : FragmentActivity() {
         when (index) {
             0 -> showHome()
             1 -> showCashFlowMenu()
-            2 -> {
-                activeTab = 2
-                refreshHomeOnResume = true
-                startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
-            }
+            2 -> showBudget()
             3 -> showReportsMenu()
             4 -> showMoreMenu()
         }
@@ -351,6 +362,10 @@ class MainActivity : FragmentActivity() {
         page()
         add(text("امکانات", 25f, true, ink))
         add(text("پشتیبان‌گیری و ابزارهای برنامه", 14f, false, muted))
+        add(menuTile("♙", "حساب اشخاص", "مدیریت طلب‌ها، بدهی‌ها و گردش هر شخص") {
+            refreshHomeOnResume = true
+            startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
+        })
         add(menuTile("↻", "تهیه و بازیابی پشتیبان", "ذخیره یا بازگردانی اطلاعات مالی") { showBackupMenu() })
         add(menuTile("ⓘ", "درباره برنامه", "اطلاعات نسخه و پشتیبانی") { showAbout() })
     }
@@ -713,6 +728,61 @@ class MainActivity : FragmentActivity() {
         add(menuTile("✎", "مدیریت واریزی‌ها", "مشاهده، اصلاح و حذف دریافت‌ها") { showEntryList("income") })
         add(menuTile("✎", "مدیریت هزینه‌ها", "مشاهده، اصلاح و حذف هزینه‌ها") { showEntryList("expense") })
         add(button("بازگشت به صفحه اصلی") { showHome() })
+    }
+
+    private fun showBudget() {
+        activeTab = 2
+        registerPage { showBudget() }
+        page()
+        val month = currentMonth()
+        val spent = db.total("expense", month)
+        val income = db.total("income", month)
+        val limit = db.budget(month)
+        add(text("بودجه ماهانه", 26f, true, green))
+        add(text("برنامه‌ریزی هزینه‌ها و کنترل مخارج ماه جاری", 14f, false, muted))
+        add(card("درآمد این ماه", income, 0xFFE7F4EF.toInt(), success, green))
+        add(card("هزینه این ماه", spent, 0xFFFFEFED.toInt(), red, red))
+        if (limit == null || limit <= 0L) {
+            add(text("هنوز سقف هزینه‌ای برای این ماه تعیین نشده است.", 15f, false, muted))
+        } else {
+            val remaining = limit - spent
+            add(card("سقف بودجه ماه", limit, 0xFFFFF5DF.toInt(), 0xFFD99B26.toInt(), ink))
+            add(card(if (remaining >= 0) "مانده بودجه" else "بیشتر از بودجه", kotlin.math.abs(remaining), if (remaining >= 0) 0xFFE7F4EF.toInt() else 0xFFFFEFED.toInt(), if (remaining >= 0) success else red, ink))
+            val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
+                max = 100
+                progress = ((spent.toDouble() / limit.toDouble()) * 100).toInt().coerceIn(0, 100)
+                progressTintList = android.content.res.ColorStateList.valueOf(if (spent > limit) red else success)
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFFE3EAE6.toInt())
+            }
+            add(text("میزان مصرف بودجه: ${((spent.toDouble() / limit.toDouble()) * 100).toInt().coerceAtLeast(0)}٪", 14f, true, muted))
+            add(progress, dp(12))
+        }
+        add(text("تعیین یا اصلاح سقف هزینه ماه", 17f, true, ink))
+        val amount = field("مبلغ بودجه به تومان").apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            enableThousandsGrouping()
+            if (limit != null) setText(limit.toString())
+        }
+        add(amount)
+        add(button("ذخیره بودجه") {
+            val value = latinDigits(amount.text.toString()).replace(Regex("[^0-9]"), "").toLongOrNull()
+            if (value == null || value <= 0L) {
+                Toast.makeText(this, "مبلغ بودجه معتبر وارد کنید", Toast.LENGTH_SHORT).show()
+            } else {
+                db.saveBudget(month, value)
+                Toast.makeText(this, "بودجه این ماه ذخیره شد", Toast.LENGTH_SHORT).show()
+                showBudget()
+            }
+        })
+        if (limit != null) add(button("حذف بودجه این ماه") {
+            AlertDialog.Builder(this).setTitle("حذف بودجه")
+                .setMessage("سقف بودجه این ماه حذف شود؟")
+                .setNegativeButton("انصراف", null)
+                .setPositiveButton("حذف") { _, _ ->
+                    db.writableDatabase.execSQL("DELETE FROM monthly_budgets WHERE month=?", arrayOf(month))
+                    showBudget()
+                }.show()
+        })
     }
 
     private fun showReportsMenu() {
