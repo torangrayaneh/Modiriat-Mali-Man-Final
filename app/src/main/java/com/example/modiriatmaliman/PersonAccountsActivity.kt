@@ -21,9 +21,11 @@ class PersonAccountsActivity:Activity(){
  private lateinit var db:SQLiteDatabase
  private lateinit var root:LinearLayout
  private val green=0xFF145A43.toInt()
+ private val red=0xFFB3261E.toInt()
+ private val success=0xFF187A55.toInt()
  private val ink=0xFF202A25.toInt()
  private val muted=0xFF778078.toInt()
- private val bg=0xFFF4F2EC.toInt()
+ private val bg=0xFFF7F5F0.toInt()
  private val pageHistory=ArrayDeque<()->Unit>()
  private var currentPage:(()->Unit)?=null
  private var restoringPage=false
@@ -82,15 +84,18 @@ class PersonAccountsActivity:Activity(){
  private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(10).toFloat();setStroke(dp(1),0xFFDCE5DF.toInt())}}
  private fun card(title:String,detail:String,action:()->Unit){
   val box=LinearLayout(this).apply{orientation=1;setPadding(dp(15),dp(12),dp(15),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(14).toFloat();setStroke(dp(1),0xFFE2E9E4.toInt())};isClickable=true;isFocusable=true;setOnClickListener{action()}}
+  val detailColor=when{detail.contains("بدهکارم")||detail.contains("بدهی ما به اشخاص")->red;detail.contains("طلبکارم")||detail.contains("طلب ما از اشخاص")->success;else->green}
+  val detailBg=when{detailColor==red->0xFFFFEFED.toInt();detailColor==success->0xFFE8F5EE.toInt();else->-1}
+  box.background=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==-1)-1 else detailBg);cornerRadius=dp(16).toFloat();setStroke(dp(1),if(detailColor==red)0xFFF0C7C2.toInt() else if(detailColor==success)0xFFC9E4D4.toInt() else 0xFFE2D8C4.toInt())}
   box.addView(TextView(this).apply{text=title;textSize=17f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1)})
-  box.addView(TextView(this).apply{text=detail;textSize=13f;setTextColor(green);gravity=Gravity.RIGHT})
+  box.addView(TextView(this).apply{text=detail;textSize=14f;setTextColor(detailColor);gravity=Gravity.RIGHT;setTypeface(null,1)})
   add(box)
  }
  private fun bal(id:Long):Long{
   val c=db.rawQuery("SELECT COALESCE(SUM(CASE WHEN kind='received' THEN amount ELSE -amount END),0) FROM person_transactions WHERE person_id=?",arrayOf(id.toString()))
   c.moveToFirst();val n=c.getLong(0);c.close();return n
  }
- private fun status(b:Long)=when{b>0L->"طلبکار از ما";b<0L->"بدهکار به ما";else->"تسویه"}
+ private fun status(b:Long)=when{b>0L->"بدهکارم";b<0L->"طلبکارم";else->"تسویه"}
  private fun showList(){
   if(!restoringPage){
    pageHistory.clear()
@@ -117,7 +122,7 @@ class PersonAccountsActivity:Activity(){
    else do{val id=cur.getLong(0);val name=cur.getString(1);val phone=cur.getString(2).orEmpty();val b=bal(id)
     val box=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFE2E9E4.toInt())}}
     box.addView(TextView(this).apply{text=name;textSize=18f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1);setOnClickListener{showPerson(id)}})
-    box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b==0L)muted else green);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
+    box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b>0L)red else if(b<0L)success else muted);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
     val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(green);setOnClickListener{showPerson(id,"received")}}
     val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(green);backgroundTintList=android.content.res.ColorStateList.valueOf(0xFFE2EEE8.toInt());setOnClickListener{showPerson(id,"paid")}}
@@ -152,8 +157,8 @@ class PersonAccountsActivity:Activity(){
   val b=bal(id)
   page(name,"کارت حساب شخص • ثبت و اصلاح عملیات در همین صفحه")
   val balanceText=when{
-   b>0L->"بدهی ما به این شخص"
-   b<0L->"طلب ما از این شخص"
+   b>0L->"بدهکارم"
+   b<0L->"طلبکارم"
    else->"حساب تسویه است"
   }
   card("مانده حساب",paMoney(kotlin.math.abs(b))+" تومان • "+balanceText){}
@@ -165,7 +170,7 @@ class PersonAccountsActivity:Activity(){
   val date=inp("تاریخ شمسی (سال-ماه-روز)").apply{setText(today())}
   val memo=inp("شرح عملیات (اختیاری)")
   val type=Spinner(this).apply{
-   adapter=ArrayAdapter(this@PersonAccountsActivity,android.R.layout.simple_spinner_dropdown_item,arrayOf("دریافت از شخص • افزایش بدهی ما","پرداخت به شخص • افزایش طلب ما"))
+   adapter=ArrayAdapter(this@PersonAccountsActivity,android.R.layout.simple_spinner_dropdown_item,arrayOf("دریافت از شخص • بدهکارم","پرداخت به شخص • طلبکارم"))
    if(initialKind=="paid")setSelection(1)
   }
   add(type)
@@ -351,7 +356,7 @@ class PersonAccountsActivity:Activity(){
   sums.close();val b=received-paid
   card("مجموع دریافتی",paMoney(received)+" تومان"){}
   card("مجموع پرداختی",paMoney(paid)+" تومان"){}
-  card("مانده نهایی",paMoney(kotlin.math.abs(b))+" تومان • "+(if(b>0)"بدهی ما به شخص" else if(b<0)"طلب ما از شخص" else "تسویه")){}
+  card("مانده نهایی",paMoney(kotlin.math.abs(b))+" تومان • "+(if(b>0)"بدهکارم" else if(b<0)"طلبکارم" else "تسویه")){}
   txt("تعداد عملیات: "+count,14f,false,muted);txt("ریزگردش حساب",18f,true)
   val c=db.rawQuery("SELECT id,kind,amount,day,note FROM person_transactions WHERE person_id=? ORDER BY day DESC,id DESC",arrayOf(id.toString()))
   if(!c.moveToFirst())txt("تراکنشی برای نمایش وجود ندارد.",13f,false,muted)
