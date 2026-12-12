@@ -519,6 +519,15 @@ class MainActivity : FragmentActivity() {
         peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt(), success),
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         add(peopleCards)
+        val quickActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        quickActions.addView(menuTile("＋", "ثبت واریزی", "ثبت درآمد") { showEntry("income") },
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+        quickActions.addView(menuTile("−", "ثبت هزینه", "ثبت مخارج") { showEntry("expense") },
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        add(quickActions)
         add(text("منوی اصلی", 18f, true))
         add(menuTile("⇄", "دخل و خرج", "ثبت و مدیریت دریافت‌ها و هزینه‌ها") { showCashFlowMenu() })
         add(menuTile("♙", "دفتر حساب اشخاص", "مدیریت بدهی‌ها، طلب‌ها و تراکنش‌ها") { refreshHomeOnResume = true; startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
@@ -536,10 +545,8 @@ class MainActivity : FragmentActivity() {
     private fun showCashFlowMenu() {
         registerPage { showCashFlowMenu() }
         page()
-        add(text("دخل و خرج", 26f, true, green))
-        add(text("ثبت و مدیریت دریافت‌ها و هزینه‌های عمومی", 14f, false, muted))
-        add(menuTile("＋", "ثبت واریزی", "افزودن درآمد یا مبلغ دریافتی") { showEntry("income") })
-        add(menuTile("−", "ثبت هزینه", "ثبت مخارج و پرداخت‌های روزمره") { showEntry("expense") })
+        add(text("مدیریت دخل و خرج", 26f, true, green))
+        add(text("مشاهده، اصلاح و حذف سوابق واریزی‌ها و هزینه‌ها", 14f, false, muted))
         add(menuTile("✎", "مدیریت واریزی‌ها", "مشاهده، اصلاح و حذف دریافت‌ها") { showEntryList("income") })
         add(menuTile("✎", "مدیریت هزینه‌ها", "مشاهده، اصلاح و حذف هزینه‌ها") { showEntryList("expense") })
         add(button("بازگشت به صفحه اصلی") { showHome() })
