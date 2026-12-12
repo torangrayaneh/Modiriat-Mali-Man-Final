@@ -554,7 +554,7 @@ class MainActivity : FragmentActivity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFFFFFEFC.toInt())
                 cornerRadius = dp(19).toFloat()
-                setStroke(dp(1), 0xFFEADCC2.toInt())
+                setStroke(dp(1), 0xFFE5EAE7.toInt())
             }
             elevation = dp(3).toFloat()
             isClickable = true
@@ -628,13 +628,28 @@ class MainActivity : FragmentActivity() {
         }
         registerPage { showHome() }
         page()
-        add(text("مدیریت مالی من", 25f, true, ink).apply { gravity = Gravity.CENTER })
-        add(text("خلاصه وضعیت مالی  •  ${persianDigits(todayJalali())}  •  مبالغ به تومان", 12f, false, muted).apply { gravity = Gravity.CENTER })
+        val brandHeader = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(0, dp(2), 0, dp(4))
+        }
+        brandHeader.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher)
+            contentDescription = "لوگوی مدیریت مالی"
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(10) })
+        brandHeader.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            addView(text("مدیریت مالی", 23f, true, green))
+            addView(text("کنترل بهتر، آینده روشن‌تر", 12f, false, muted))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        add(brandHeader)
+        add(text("خلاصه وضعیت مالی  •  ${persianDigits(todayJalali())}  •  مبالغ به تومان", 12f, false, muted))
         val month = currentMonth()
         val income = db.total("income", month)
         val balance = db.total("income") - db.total("expense")
-        add(homeSummaryCard("واریزی‌های این ماه", income, 0xFFFFF8EF.toInt(), 0xFFB17A16.toInt(), "▣"))
-        add(homeSummaryCard("مانده کل تا امروز", balance, 0xFFFFFEF9.toInt(), 0xFFB17A16.toInt(), "↗"))
+        add(homeSummaryCard("واریزی‌های این ماه", income, 0xFFFDF7EA.toInt(), 0xFFB17A16.toInt(), "▣"))
+        add(homeSummaryCard("مانده کل تا امروز", balance, 0xFFFFFFFF.toInt(), 0xFFB17A16.toInt(), "↗"))
 
         // نمایش مانده اشخاص در دو کارت هم‌سطح و با رنگ‌بندی ثابت
         val peopleTotals = db.peopleBalanceTotals()
@@ -642,9 +657,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, 0xFFEAF6EF.toInt(), success),
+        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, 0xFFE5F4EF.toInt(), success),
             LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginEnd = dp(5) })
-        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, 0xFFFFEFEC.toInt(), red),
+        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red),
             LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginStart = dp(5) })
         add(peopleCards)
 
@@ -652,9 +667,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        quickActions.addView(quickActionTile("+", "ثبت واریزی", "افزودن درآمد", 0xFF187A55.toInt(), 0xFFEAF6EF.toInt()) { showEntry("income") },
+        quickActions.addView(quickActionTile("+", "ثبت واریزی", "افزودن درآمد", 0xFF16A38A.toInt(), 0xFFE5F4EF.toInt()) { showEntry("income") },
             LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginEnd = dp(5) })
-        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", 0xFFB3261E.toInt(), 0xFFFFEFEC.toInt()) { showEntry("expense") },
+        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", 0xFFD66F66.toInt(), 0xFFFFEFED.toInt()) { showEntry("expense") },
             LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginStart = dp(5) })
         add(quickActions)
 
@@ -671,9 +686,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        homeShortcuts.addView(quickActionTile("＋", "تراکنش‌ها", "مدیریت دریافت و هزینه", 0xFFAD7A25.toInt(), 0xFFFFF8EA.toInt()) { showCashFlowMenu() },
+        homeShortcuts.addView(quickActionTile("＋", "تراکنش‌ها", "مدیریت دریافت و هزینه", 0xFFAD7A25.toInt(), 0xFFFFF5DF.toInt()) { showCashFlowMenu() },
             LinearLayout.LayoutParams(0, dp(70), 1f).apply { marginEnd = dp(5) })
-        homeShortcuts.addView(quickActionTile("♙", "حساب اشخاص", "طلب و بدهی", 0xFFAD7A25.toInt(), 0xFFFFF8EA.toInt()) {
+        homeShortcuts.addView(quickActionTile("♙", "حساب اشخاص", "طلب و بدهی", 0xFFAD7A25.toInt(), 0xFFFFF5DF.toInt()) {
             activeTab = 2
             refreshHomeOnResume = true
             startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
@@ -956,7 +971,7 @@ class MainActivity : FragmentActivity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(bg)
                 cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), 0xFFE5DCC8.toInt())
+                setStroke(dp(1), 0xFFE0E8E4.toInt())
             }
         }
         box.addView(text(label, 14f, true, labelColor))
@@ -992,7 +1007,7 @@ class MainActivity : FragmentActivity() {
                     background = android.graphics.drawable.GradientDrawable().apply {
                         setColor(0xFFFFFFFF.toInt())
                         cornerRadius = dp(14).toFloat()
-                        setStroke(dp(1), 0xFFE5DCC8.toInt())
+                        setStroke(dp(1), 0xFFE0E8E4.toInt())
                     }
                 }
                 panel.addView(text(row.second, 16f, true))
