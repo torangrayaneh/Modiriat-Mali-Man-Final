@@ -193,6 +193,7 @@ class MainActivity : FragmentActivity() {
     private val pageHistory = ArrayDeque<() -> Unit>()
     private var currentPage: (() -> Unit)? = null
     private var restoringPage = false
+    private var refreshHomeOnResume = false
     private var swipeDownX = 0f
     private var swipeDownY = 0f
     private val exportRequestCode = 7314
@@ -226,6 +227,15 @@ class MainActivity : FragmentActivity() {
             restoringPage = true
             previous()
         } else finish()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (refreshHomeOnResume && ::db.isInitialized) {
+            refreshHomeOnResume = false
+            restoringPage = true
+            showHome()
+        }
     }
 
     override fun onBackPressed() {
@@ -474,19 +484,13 @@ class MainActivity : FragmentActivity() {
         add(card("واریزی‌های این ماه", income, 0xFFE8F5EE.toInt()))
         add(card("هزینه‌های این ماه", expense, 0xFFFFEFED.toInt()))
         add(card("مانده کل تا امروز", balance, 0xFFF1F0E9.toInt()))
+        // Refresh these totals from person transactions every time the home screen is rendered.
         val peopleTotals = db.peopleBalanceTotals()
-        val peopleBalanceRow = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
-        peopleBalanceRow.addView(card("بدهی ما به اشخاص • بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red, red),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
-        peopleBalanceRow.addView(card("طلب ما از اشخاص • طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt(), success, success),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
-        add(peopleBalanceRow)
+        add(card("بدهی ما به اشخاص • بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red, red))
+        add(card("طلب ما از اشخاص • طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt(), success, success))
         add(text("منوی اصلی", 18f, true))
         add(menuTile("⇄", "دخل و خرج", "ثبت و مدیریت دریافت‌ها و هزینه‌ها") { showCashFlowMenu() })
-        add(menuTile("♙", "دفتر حساب اشخاص", "مدیریت بدهی‌ها، طلب‌ها و تراکنش‌ها") { startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
+        add(menuTile("♙", "دفتر حساب اشخاص", "مدیریت بدهی‌ها، طلب‌ها و تراکنش‌ها") { refreshHomeOnResume = true; startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
         add(menuTile("▤", "گزارش‌های مالی", "گزارش ماهانه، جامع و خروجی فایل") { showReportsMenu() })
         add(menuTile("ⓘ", "درباره برنامه", "اطلاعات توسعه‌دهنده و پشتیبانی") { showAbout() })
         add(text("آخرین تراکنش‌ها", 19f, true))
