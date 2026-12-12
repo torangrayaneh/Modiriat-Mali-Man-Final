@@ -102,7 +102,7 @@ class PersonAccountsActivity:Activity(){
   var totalPositive=0L;var totalNegative=0L
   val totals=db.rawQuery("SELECT COALESCE(SUM(CASE WHEN x.balance>0 THEN x.balance ELSE 0 END),0),COALESCE(SUM(CASE WHEN x.balance<0 THEN -x.balance ELSE 0 END),0) FROM (SELECT p.id,COALESCE(SUM(CASE WHEN t.kind='received' THEN t.amount ELSE -t.amount END),0) balance FROM people p LEFT JOIN person_transactions t ON t.person_id=p.id GROUP BY p.id) x",null)
   if(totals.moveToFirst()){totalPositive=totals.getLong(0);totalNegative=totals.getLong(1)};totals.close()
-  card("اشخاص ثبت‌شده",count.toString()+" شخص • طلب از اشخاص: "+paMoney(totalPositive)+" تومان • بدهی به اشخاص: "+paMoney(totalNegative)+" تومان"){}
+  card("اشخاص ثبت‌شده",count.toString()+" شخص • بدهی ما به اشخاص: "+paMoney(totalPositive)+" تومان • طلب ما از اشخاص: "+paMoney(totalNegative)+" تومان"){}
   btn("＋ افزودن شخص جدید"){addPerson()}
   btn("گزارش جامع اشخاص"){summary()}
   txt("فهرست اشخاص",18f,true)
@@ -150,53 +150,75 @@ class PersonAccountsActivity:Activity(){
   if(!p.moveToFirst()){p.close();showList();return}
   val name=p.getString(0);val phone=p.getString(1).orEmpty();val note=p.getString(2).orEmpty();p.close()
   val b=bal(id)
-  page(name,"کارت حساب شخص • گردش مالی و مانده لحظه‌ای")
-  card("مانده حساب",paMoney(kotlin.math.abs(b))+" تومان • "+status(b)){}
+  page(name,"کارت حساب شخص • ثبت و اصلاح عملیات در همین صفحه")
+  val balanceText=when{
+   b>0L->"بدهی ما به این شخص"
+   b<0L->"طلب ما از این شخص"
+   else->"حساب تسویه است"
+  }
+  card("مانده حساب",paMoney(kotlin.math.abs(b))+" تومان • "+balanceText){}
+  txt("راهنمای مانده: دریافت پول از شخص = بدهی ما؛ پرداخت پول به شخص = طلب ما.",12f,false,muted)
   if(phone.isNotBlank())txt("شماره تماس: "+phone,13f,false,muted)
   if(note.isNotBlank())txt("توضیحات: "+note,13f,false,muted)
-  txt("ثبت عملیات",18f,true)
-  btn("＋ ثبت دریافتی از شخص") { transactionPage(id,name,"received") }
-  btn("− ثبت پرداختی به شخص", secondary=true) { transactionPage(id,name,"paid") }
-  btn("گزارش کامل این شخص"){personReport(id,name)}
-  btn("ویرایش مشخصات شخص"){editPerson(id,name,phone,note)}
-  txt("آخرین گردش حساب",18f,true)
-  val c=db.rawQuery("SELECT id,kind,amount,day,note FROM person_transactions WHERE person_id=? ORDER BY day DESC,id DESC LIMIT 30",arrayOf(id.toString()))
-  if(!c.moveToFirst())txt("هنوز دریافتی یا پرداختی ثبت نشده است.",13f,false,muted)
-  else do{val txId=c.getLong(0);val kind=c.getString(1);val amount=c.getLong(2);val day=c.getString(3);val memo=c.getString(4).orEmpty()
-   card((if(kind=="received")"دریافتی از شخص" else "پرداختی به شخص")+" • "+paMoney(amount)+" تومان",day+(if(memo.isNotBlank())" • "+memo else "")+" • برای ویرایش یا حذف لمس کنید"){transactionActions(txId,id,name)}
-  }while(c.moveToNext())
-  c.close()
-  btn("بازگشت به فهرست اشخاص", secondary=true) { showList() }
- }
- private fun transactionPage(id:Long,name:String,kind:String){
-  registerPage{transactionPage(id,name,kind)}
-  val isReceived=kind=="received"
-  page(if(isReceived)"ثبت دریافتی" else "ثبت پرداختی","حساب: "+name)
-  card(if(isReceived)"دریافتی از شخص" else "پرداختی به شخص",if(isReceived)"این مبلغ به مانده بستانکاری شخص اضافه می‌شود." else "این مبلغ از مانده بستانکاری شخص کسر می‌شود."){}
+  txt("ثبت سریع عملیات",18f,true)
   val amount=inp("مبلغ به تومان",true).apply{enableThousandsGrouping()}
-  val date=inp("تاریخ شمسی (مثلاً ۱۴۰۵-۰۹-۰۲)").apply{setText(today())}
-  val note=inp("شرح عملیات / توضیحات")
-  txt("مبلغ",13f,false,muted);add(amount)
-  txt("تاریخ",13f,false,muted);add(date)
-  txt("شرح",13f,false,muted);add(note)
-  btn("ثبت نهایی عملیات"){
+  val date=inp("تاریخ شمسی (سال-ماه-روز)").apply{setText(today())}
+  val memo=inp("شرح عملیات (اختیاری)")
+  val type=Spinner(this).apply{
+   adapter=ArrayAdapter(this@PersonAccountsActivity,android.R.layout.simple_spinner_dropdown_item,arrayOf("دریافت از شخص • افزایش بدهی ما","پرداخت به شخص • افزایش طلب ما"))
+  }
+  add(type)
+  txt("مبلغ",12f,false,muted);add(amount)
+  txt("تاریخ شمسی",12f,false,muted);add(date)
+  txt("شرح",12f,false,muted);add(memo)
+  btn("＋ ثبت عملیات در همین صفحه"){
    val value=paDigits(amount.text.toString()).replace(Regex("[^0-9]"),"").trim().toLongOrNull()
-   val day=paDigits(date.text.toString()).trim().replace('/','-')
-   if(value==null||value<=0||!Regex("^\\d{4}-\\d{1,2}-\\d{1,2}$").matches(day))toast("مبلغ مثبت و تاریخ شمسی با قالب سال-ماه-روز وارد کنید")
+   val rawDay=paDigits(date.text.toString()).trim().replace('/','-')
+   val parts=rawDay.split("-")
+   val validDate=parts.size==3 && parts.all{it.toIntOrNull()!=null} && run{
+    val y=parts[0].toInt();val m=parts[1].toInt();val d=parts[2].toInt()
+    val max=when{m in 1..6->31;m in 7..11->30;m==12 && Math.floorMod(y,33) in setOf(1,5,9,13,17,22,26,30)->30;m==12->29;else->0}
+    y in 1200..1600 && d in 1..max
+   }
+   if(value==null||value<=0||!validDate){toast("مبلغ مثبت و تاریخ شمسی معتبر وارد کنید")}
    else{
-    val parts=day.split("-");val normalized="%04d-%02d-%02d".format(Locale.US,parts[0].toInt(),parts[1].toInt(),parts[2].toInt())
-    val v=ContentValues().apply{put("person_id",id);put("kind",kind);put("amount",value);put("day",normalized);put("note",note.text.toString().trim())}
-    val inserted=db.insert("person_transactions",null,v)
-    if(inserted==-1L)toast("ثبت عملیات انجام نشد؛ دوباره تلاش کنید") else{
-     val newBalance=bal(id)
-     pageHistory.clear()
-     toast("عملیات با موفقیت ثبت شد")
-     showPerson(id)
-     askToSendSmsReport(id,name,kind,value,normalized,note.text.toString().trim(),newBalance)
-    }
+    val normalized="%04d-%02d-%02d".format(Locale.US,parts[0].toInt(),parts[1].toInt(),parts[2].toInt())
+    val kind=if(type.selectedItemPosition==0)"received" else "paid"
+    val v=ContentValues().apply{put("person_id",id);put("kind",kind);put("amount",value);put("day",normalized);put("note",memo.text.toString().trim())}
+    if(db.insert("person_transactions",null,v)==-1L)toast("ثبت عملیات انجام نشد")
+    else{toast("عملیات ثبت شد");showPerson(id)}
    }
   }
-  btn("انصراف و بازگشت", secondary=true) { showPerson(id) }
+  val tools=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
+  val editPersonButton=Button(this).apply{text="ویرایش مشخصات";isAllCaps=false;setOnClickListener{editPerson(id,name,phone,note)}}
+  val reportButton=Button(this).apply{text="گزارش حساب";isAllCaps=false;setOnClickListener{personReport(id,name)}}
+  tools.addView(editPersonButton,LinearLayout.LayoutParams(0,dp(46),1f).apply{marginEnd=dp(4)})
+  tools.addView(reportButton,LinearLayout.LayoutParams(0,dp(46),1f).apply{marginStart=dp(4)})
+  add(tools)
+  txt("گردش حساب و اصلاح عملیات",18f,true)
+  val c=db.rawQuery("SELECT id,kind,amount,day,note FROM person_transactions WHERE person_id=? ORDER BY day DESC,id DESC LIMIT 50",arrayOf(id.toString()))
+  if(!c.moveToFirst())txt("هنوز دریافتی یا پرداختی ثبت نشده است.",13f,false,muted)
+  else do{
+   val txId=c.getLong(0);val kind=c.getString(1);val amountValue=c.getLong(2);val dayValue=c.getString(3);val detail=c.getString(4).orEmpty()
+   val panel=LinearLayout(this).apply{orientation=1;setPadding(dp(13),dp(10),dp(13),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFE2E9E4.toInt())}}
+   panel.addView(TextView(this).apply{text=(if(kind=="received")"دریافت از شخص • بدهی ما" else "پرداخت به شخص • طلب ما")+"  |  "+paMoney(amountValue)+" تومان";textSize=15f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1)})
+   panel.addView(TextView(this).apply{text=dayValue+(if(detail.isNotBlank())" • "+detail else "");textSize=12f;setTextColor(muted);gravity=Gravity.RIGHT})
+   val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
+   val edit=Button(this).apply{text="✎ اصلاح";isAllCaps=false;setOnClickListener{editTransaction(txId,id,name)}}
+   val delete=Button(this).apply{text="حذف";isAllCaps=false;setTextColor(0xFFB3261E.toInt());setOnClickListener{
+    AlertDialog.Builder(this@PersonAccountsActivity).setTitle("حذف عملیات")
+     .setMessage("این تراکنش حذف شود؟ مانده حساب بلافاصله دوباره محاسبه می‌شود.")
+     .setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->
+      if(db.delete("person_transactions","id=? AND person_id=?",arrayOf(txId.toString(),id.toString()))>0){toast("تراکنش حذف شد");showPerson(id)}
+     }.show()
+   }}
+   actions.addView(edit,LinearLayout.LayoutParams(0,dp(42),1f).apply{marginEnd=dp(4)})
+   actions.addView(delete,LinearLayout.LayoutParams(0,dp(42),1f).apply{marginStart=dp(4)})
+   panel.addView(actions)
+   add(panel)
+  }while(c.moveToNext())
+  c.close()
+  btn("بازگشت به فهرست اشخاص",secondary=true){showList()}
  }
  private fun askToSendSmsReport(id:Long,name:String,kind:String,amount:Long,day:String,note:String,balance:Long){
   val c=db.rawQuery("SELECT phone FROM people WHERE id=?",arrayOf(id.toString()))
@@ -276,12 +298,16 @@ class PersonAccountsActivity:Activity(){
   val c=db.rawQuery("SELECT kind,amount,day,note FROM person_transactions WHERE id=? AND person_id=?",arrayOf(transactionId.toString(),personId.toString()))
   if(!c.moveToFirst()){c.close();toast("تراکنش پیدا نشد");showPerson(personId);return}
   val kind=c.getString(0);val oldAmount=c.getLong(1);val oldDay=c.getString(2);val oldNote=c.getString(3).orEmpty();c.close()
+  val type=Spinner(this).apply{
+   adapter=ArrayAdapter(this@PersonAccountsActivity,android.R.layout.simple_spinner_dropdown_item,arrayOf("دریافت از شخص • بدهی ما","پرداخت به شخص • طلب ما"))
+   setSelection(if(kind=="received")0 else 1)
+  }
   val amount=inp("مبلغ به تومان",true).apply{setText(paMoney(oldAmount));enableThousandsGrouping()}
   val date=inp("تاریخ شمسی (سال-ماه-روز)").apply{setText(oldDay)}
   val note=inp("شرح عملیات").apply{setText(oldNote)}
-  val box=LinearLayout(this).apply{orientation=1;addView(amount);addView(date);addView(note)}
-  AlertDialog.Builder(this).setTitle(if(kind=="received")"ویرایش دریافتی" else "ویرایش پرداختی").setView(box)
-   .setPositiveButton("ذخیره تغییرات"){_,_->
+  val box=LinearLayout(this).apply{orientation=1;addView(type);addView(amount);addView(date);addView(note)}
+  AlertDialog.Builder(this).setTitle("اصلاح عملیات").setView(box)
+   .setPositiveButton("ذخیره اصلاحات"){_,_->
     val value=paDigits(amount.text.toString()).replace(Regex("[^0-9]"),"").toLongOrNull()
     val rawDay=paDigits(date.text.toString()).trim().replace('/','-')
     val parts=rawDay.split("-")
@@ -292,10 +318,9 @@ class PersonAccountsActivity:Activity(){
     }
     if(value==null||value<=0||!validDate){toast("مبلغ مثبت و تاریخ شمسی معتبر وارد کنید");return@setPositiveButton}
     val normalized="%04d-%02d-%02d".format(Locale.US,parts[0].toInt(),parts[1].toInt(),parts[2].toInt())
-    val values=ContentValues().apply{put("amount",value);put("day",normalized);put("note",note.text.toString().trim())}
+    val values=ContentValues().apply{put("kind",if(type.selectedItemPosition==0)"received" else "paid");put("amount",value);put("day",normalized);put("note",note.text.toString().trim())}
     val updated=db.update("person_transactions",values,"id=? AND person_id=?",arrayOf(transactionId.toString(),personId.toString()))
-    if(updated>0){toast("تراکنش اصلاح شد؛ مانده حساب و گزارش‌ها به‌روز شدند");showPerson(personId)}
-    else toast("ذخیره تغییرات انجام نشد")
+    if(updated>0){toast("نوع، مبلغ و جزئیات تراکنش اصلاح شد؛ مانده به‌روز شد");showPerson(personId)}else toast("ذخیره تغییرات انجام نشد")
    }.setNegativeButton("انصراف",null).show()
  }
  private fun summary(){
@@ -310,8 +335,8 @@ class PersonAccountsActivity:Activity(){
   card("جمع دریافتی‌ها",paMoney(received)+" تومان"){}
   card("جمع پرداختی‌ها",paMoney(paid)+" تومان"){}
   card("مانده خالص",paMoney(received-paid)+" تومان"){}
-  card("طلب اشخاص از ما",paMoney(credit)+" تومان"){}
-  card("بدهی اشخاص به ما",paMoney(debt)+" تومان"){}
+  card("بدهی ما به اشخاص",paMoney(credit)+" تومان"){}
+  card("طلب ما از اشخاص",paMoney(debt)+" تومان"){}
   txt("تعداد حساب‌های تسویه‌شده: "+settled,14f,false,muted)
   btn("بازگشت به فهرست", secondary=true) { showList() }
  }
@@ -325,7 +350,7 @@ class PersonAccountsActivity:Activity(){
   sums.close();val b=received-paid
   card("مجموع دریافتی",paMoney(received)+" تومان"){}
   card("مجموع پرداختی",paMoney(paid)+" تومان"){}
-  card("مانده نهایی",paMoney(kotlin.math.abs(b))+" تومان • "+status(b)){}
+  card("مانده نهایی",paMoney(kotlin.math.abs(b))+" تومان • "+(if(b>0)"بدهی ما به شخص" else if(b<0)"طلب ما از شخص" else "تسویه")){}
   txt("تعداد عملیات: "+count,14f,false,muted);txt("ریزگردش حساب",18f,true)
   val c=db.rawQuery("SELECT id,kind,amount,day,note FROM person_transactions WHERE person_id=? ORDER BY day DESC,id DESC",arrayOf(id.toString()))
   if(!c.moveToFirst())txt("تراکنشی برای نمایش وجود ندارد.",13f,false,muted)
