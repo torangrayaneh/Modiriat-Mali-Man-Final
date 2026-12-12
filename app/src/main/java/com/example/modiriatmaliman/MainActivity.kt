@@ -416,6 +416,46 @@ class MainActivity : FragmentActivity() {
 
     private fun currentMonth() = todayJalali().substring(0, 7)
 
+    private fun menuTile(icon: String, title: String, subtitle: String, action: () -> Unit): View {
+        val tile = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(15), dp(11), dp(15), dp(11))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFFFFF.toInt())
+                cornerRadius = dp(17).toFloat()
+                setStroke(dp(1), 0xFFE7E1D4.toInt())
+            }
+            elevation = dp(2).toFloat()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+        }
+        val iconView = TextView(this).apply {
+            text = icon
+            textSize = 23f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF9A7838.toInt())
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFF7F2E8.toInt())
+                cornerRadius = dp(13).toFloat()
+            }
+        }
+        tile.addView(iconView, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(12) })
+        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
+        labels.addView(text(title, 16f, true, ink))
+        labels.addView(text(subtitle, 12f, false, muted))
+        tile.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        tile.addView(TextView(this).apply {
+            text = "‹"
+            textSize = 27f
+            setTextColor(0xFF9A7838.toInt())
+            gravity = Gravity.CENTER
+        }, LinearLayout.LayoutParams(dp(24), -1))
+        return tile
+    }
+
     private fun showHome() {
         if (!restoringPage) {
             pageHistory.clear()
@@ -443,10 +483,10 @@ class MainActivity : FragmentActivity() {
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         add(peopleBalanceRow)
         add(text("منوی اصلی", 18f, true))
-        add(button("دخل و خرج  •  ثبت دریافت‌ها و پرداخت‌ها") { showCashFlowMenu() })
-        add(button("دفتر حساب اشخاص") { startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
-        add(button("گزارش اشخاص و گزارش‌ها") { showReportsMenu() })
-        add(button("درباره ما") { showAbout() })
+        add(menuTile("⇄", "دخل و خرج", "ثبت و مدیریت دریافت‌ها و هزینه‌ها") { showCashFlowMenu() })
+        add(menuTile("♙", "دفتر حساب اشخاص", "مدیریت بدهی‌ها، طلب‌ها و تراکنش‌ها") { startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
+        add(menuTile("▤", "گزارش‌های مالی", "گزارش ماهانه، جامع و خروجی فایل") { showReportsMenu() })
+        add(menuTile("ⓘ", "درباره برنامه", "اطلاعات توسعه‌دهنده و پشتیبانی") { showAbout() })
         add(text("آخرین تراکنش‌ها", 19f, true))
         val items = db.recent()
         if (items.isEmpty()) add(text("هنوز تراکنشی ثبت نشده است.", 14f, false, muted))
@@ -460,10 +500,10 @@ class MainActivity : FragmentActivity() {
         page()
         add(text("دخل و خرج", 26f, true, green))
         add(text("ثبت و مدیریت دریافت‌ها و هزینه‌های عمومی", 14f, false, muted))
-        add(button("＋ ثبت واریزی") { showEntry("income") })
-        add(button("− ثبت هزینه") { showEntry("expense") })
-        add(button("ویرایش و حذف دریافت‌ها") { showEntryList("income") })
-        add(button("ویرایش و حذف پرداخت‌ها") { showEntryList("expense") })
+        add(menuTile("＋", "ثبت واریزی", "افزودن درآمد یا مبلغ دریافتی") { showEntry("income") })
+        add(menuTile("−", "ثبت هزینه", "ثبت مخارج و پرداخت‌های روزمره") { showEntry("expense") })
+        add(menuTile("✎", "مدیریت واریزی‌ها", "مشاهده، اصلاح و حذف دریافت‌ها") { showEntryList("income") })
+        add(menuTile("✎", "مدیریت هزینه‌ها", "مشاهده، اصلاح و حذف هزینه‌ها") { showEntryList("expense") })
         add(button("بازگشت به صفحه اصلی") { showHome() })
     }
 
@@ -472,10 +512,10 @@ class MainActivity : FragmentActivity() {
         page()
         add(text("گزارش اشخاص و گزارش‌ها", 25f, true, green))
         add(text("دسترسی یکپارچه به گزارش‌های مالی", 14f, false, muted))
-        add(button("گزارش مالی ماهانه") { showReport() })
-        add(button("گزارش جامع و گردش مالی") { showComprehensiveReport() })
-        add(button("خروجی گزارش Excel (XLS)") { exportFinancialReport(false) })
-        add(button("خروجی گزارش HTML") { exportFinancialReport(true) })
+        add(menuTile("▦", "گزارش مالی ماهانه", "جمع‌بندی عملکرد ماه جاری") { showReport() })
+        add(menuTile("▤", "گزارش جامع و گردش مالی", "مرور کامل تراکنش‌ها و مانده‌ها") { showComprehensiveReport() })
+        add(menuTile("▧", "خروجی Excel", "ذخیره گزارش در قالب فایل اکسل") { exportFinancialReport(false) })
+        add(menuTile("▧", "خروجی HTML", "ساخت گزارش قابل مشاهده در مرورگر") { exportFinancialReport(true) })
         add(button("بازگشت به صفحه اصلی") { showHome() })
     }
 
