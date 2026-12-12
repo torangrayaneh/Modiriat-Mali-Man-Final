@@ -115,6 +115,17 @@ class DB(context: android.content.Context) : SQLiteOpenHelper(context, "finance.
         )
     }
 
+    fun updateEntry(id: Long, title: String, amount: Long, day: String, note: String) {
+        writableDatabase.execSQL(
+            "UPDATE entries SET title=?, amount=?, day=?, note=? WHERE id=?",
+            arrayOf(title, amount, day, note, id)
+        )
+    }
+
+    fun deleteEntry(id: Long) {
+        writableDatabase.execSQL("DELETE FROM entries WHERE id=?", arrayOf(id))
+    }
+
     /** Positive person balances are amounts owed to people; negative balances are amounts owed by people. */
     fun peopleBalanceTotals(): Pair<Long, Long> {
         val c = readableDatabase.rawQuery(
@@ -451,6 +462,8 @@ class MainActivity : FragmentActivity() {
         add(text("ثبت و مدیریت دریافت‌ها و هزینه‌های عمومی", 14f, false, muted))
         add(button("＋ ثبت واریزی") { showEntry("income") })
         add(button("− ثبت هزینه") { showEntry("expense") })
+        add(button("ویرایش و حذف دریافت‌ها") { showEntryList("income") })
+        add(button("ویرایش و حذف پرداخت‌ها") { showEntryList("expense") })
         add(button("بازگشت به صفحه اصلی") { showHome() })
     }
 
@@ -525,6 +538,120 @@ class MainActivity : FragmentActivity() {
         box.addView(text(label, 14f, false, muted))
         box.addView(text("${DB.fmt(value)} تومان", 23f, true))
         return box
+    }
+
+    private fun showEntryList(kind: String) {
+        registerPage { showEntryList(kind) }
+        page()
+        val income = kind == "income"
+        add(text(if (income) "مدیریت دریافت‌ها" else "مدیریت پرداخت‌ها", 25f, true, green))
+        add(text("برای هر مورد می‌توانید اطلاعات را اصلاح یا حذف کنید.", 13f, false, muted))
+        val c = db.readableDatabase.rawQuery(
+            "SELECT id,title,amount,day,note FROM entries WHERE kind=? ORDER BY day DESC,id DESC",
+            arrayOf(kind)
+        )
+        val rows = mutableListOf<Triple<Long, String, Long>>()
+        val details = mutableListOf<Pair<String, String>>()
+        while (c.moveToNext()) {
+            rows.add(Triple(c.getLong(0), c.getString(1), c.getLong(2)))
+            details.add(c.getString(3) to c.getString(4).orEmpty())
+        }
+        c.close()
+        if (rows.isEmpty()) {
+            add(text(if (income) "هنوز دریافتی ثبت نشده است." else "هنوز پرداختی ثبت نشده است.", 14f, false, muted))
+        } else {
+            rows.forEachIndexed { index, row ->
+                val panel = LinearLayout(this).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(dp(12), dp(10), dp(12), dp(10))
+                    background = android.graphics.drawable.GradientDrawable().apply {
+                        setColor(0xFFFFFFFF.toInt())
+                        cornerRadius = dp(14).toFloat()
+                        setStroke(dp(1), 0xFFE5DCC8.toInt())
+                    }
+                }
+                panel.addView(text(row.second, 16f, true))
+                panel.addView(text("${persianDigits(details[index].first)}  •  ${DB.fmt(row.third)} تومان", 14f, false, muted))
+                if (details[index].second.isNotBlank()) panel.addView(text(details[index].second, 12f, false, muted))
+                val actions = LinearLayout(this).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutDirection = View.LAYOUT_DIRECTION_RTL
+                }
+                val edit = button("ویرایش") { showEditEntry(row.first, kind) }
+                val delete = button("حذف") {
+                    android.app.AlertDialog.Builder(this@MainActivity)
+                        .setTitle("حذف تراکنش")
+                        .setMessage("آیا از حذف «${row.second}» به مبلغ ${DB.fmt(row.third)} تومان مطمئن هستید؟")
+                        .setNegativeButton("انصراف", null)
+                        .setPositiveButton("حذف") { _, _ ->
+                            db.deleteEntry(row.first)
+                            Toast.makeText(this@MainActivity, "تراکنش حذف شد و مانده‌ها به‌روزرسانی شدند", Toast.LENGTH_SHORT).show()
+                            showEntryList(kind)
+                        }.show()
+                }
+                actions.addView(edit, LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+                actions.addView(delete, LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+                panel.addView(actions)
+                add(panel)
+            }
+        }
+        add(button("بازگشت") { showCashFlowMenu() })
+    }
+
+    private fun showEditEntry(id: Long, kind: String) {
+        val c = db.readableDatabase.rawQuery(
+            "SELECT title,amount,day,note FROM entries WHERE id=? AND kind=?",
+            arrayOf(id.toString(), kind)
+        )
+        if (!c.moveToFirst()) {
+            c.close()
+            Toast.makeText(this, "تراکنش پیدا نشد", Toast.LENGTH_SHORT).show()
+            showEntryList(kind)
+            return
+        }
+        val oldTitle = c.getString(0)
+        val oldAmount = c.getLong(1)
+        val oldDay = c.getString(2)
+        val oldNote = c.getString(3).orEmpty()
+        c.close()
+
+        registerPage { showEditEntry(id, kind) }
+        page()
+        add(text(if (kind == "income") "اصلاح دریافت" else "اصلاح پرداخت", 25f, true, green))
+        val title = field("عنوان").apply { setText(oldTitle) }
+        val amount = field("مبلغ به تومان").apply {
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER
+            enableThousandsGrouping()
+            setText(oldAmount.toString())
+        }
+        val day = field("تاریخ شمسی YYYY-MM-DD").apply { setText(persianDigits(oldDay)) }
+        val note = field("توضیحات (اختیاری)").apply { setText(oldNote) }
+        add(text("عنوان", 13f, false, muted)); add(title)
+        add(text("مبلغ", 13f, false, muted)); add(amount)
+        add(text("تاریخ شمسی", 13f, false, muted)); add(day)
+        add(text("توضیحات", 13f, false, muted)); add(note)
+        add(button("ذخیره تغییرات") {
+            val titleValue = title.text.toString().trim()
+            val amountValue = latinDigits(amount.text.toString()).replace(Regex("[^0-9]"), "").toLongOrNull()
+            val dateValue = latinDigits(day.text.toString()).trim()
+            val parts = dateValue.split("-")
+            val validDate = if (parts.size == 3 && parts.all { it.isNotEmpty() }) {
+                val y = parts[0].toIntOrNull(); val m = parts[1].toIntOrNull(); val d = parts[2].toIntOrNull()
+                y != null && m != null && d != null && parts[0].length == 4 &&
+                    parts[1].length in 1..2 && parts[2].length in 1..2 && validJalaliDate(y, m, d)
+            } else false
+            if (titleValue.isEmpty() || amountValue == null || amountValue <= 0 || !validDate) {
+                Toast.makeText(this, "عنوان، مبلغ معتبر و تاریخ شمسی صحیح را وارد کنید", Toast.LENGTH_LONG).show()
+            } else {
+                val normalizedDate = "%04d-%02d-%02d".format(
+                    Locale.US, parts[0].toInt(), parts[1].toInt(), parts[2].toInt()
+                )
+                db.updateEntry(id, titleValue, amountValue, normalizedDate, note.text.toString())
+                Toast.makeText(this, "تغییرات ذخیره شد و گزارش‌ها به‌روزرسانی شدند", Toast.LENGTH_SHORT).show()
+                showEntryList(kind)
+            }
+        })
+        add(button("انصراف") { showEntryList(kind) })
     }
 
     private fun showEntry(kind: String) {
