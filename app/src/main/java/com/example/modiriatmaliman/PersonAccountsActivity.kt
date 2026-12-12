@@ -162,8 +162,8 @@ class PersonAccountsActivity:Activity(){
   txt("آخرین گردش حساب",18f,true)
   val c=db.rawQuery("SELECT id,kind,amount,day,note FROM person_transactions WHERE person_id=? ORDER BY day DESC,id DESC LIMIT 30",arrayOf(id.toString()))
   if(!c.moveToFirst())txt("هنوز دریافتی یا پرداختی ثبت نشده است.",13f,false,muted)
-  else do{val kind=c.getString(1);val amount=c.getLong(2);val day=c.getString(3);val memo=c.getString(4).orEmpty()
-   card((if(kind=="received")"دریافتی از شخص" else "پرداختی به شخص")+" • "+paMoney(amount)+" تومان",day+(if(memo.isNotBlank())" • "+memo else "")){}
+  else do{val txId=c.getLong(0);val kind=c.getString(1);val amount=c.getLong(2);val day=c.getString(3);val memo=c.getString(4).orEmpty()
+   card((if(kind=="received")"دریافتی از شخص" else "پرداختی به شخص")+" • "+paMoney(amount)+" تومان",day+(if(memo.isNotBlank())" • "+memo else "")+" • برای ویرایش یا حذف لمس کنید"){transactionActions(txId,id,name)}
   }while(c.moveToNext())
   c.close()
   btn("بازگشت به فهرست اشخاص", secondary=true) { showList() }
@@ -254,6 +254,50 @@ class PersonAccountsActivity:Activity(){
    if(v.getAsString("name").isNullOrBlank())toast("نام نمی‌تواند خالی باشد") else try{db.update("people",v,"id=?",arrayOf(id.toString()));showPerson(id)}catch(e:Exception){toast("نام تکراری است")}
   }.setNegativeButton("انصراف",null).show()
  }
+ private fun transactionActions(transactionId:Long,personId:Long,personName:String){
+  AlertDialog.Builder(this)
+   .setTitle("مدیریت تراکنش")
+   .setItems(arrayOf("ویرایش دریافت / پرداخت","حذف تراکنش","انصراف")){dialog,which->
+    when(which){
+     0->editTransaction(transactionId,personId,personName)
+     1->AlertDialog.Builder(this)
+       .setTitle("حذف تراکنش")
+       .setMessage("این عملیات قابل بازگشت نیست. آیا از حذف این تراکنش مطمئن هستید؟ مانده حساب پس از حذف دوباره محاسبه می‌شود.")
+       .setPositiveButton("حذف"){_,_->
+        val deleted=db.delete("person_transactions","id=? AND person_id=?",arrayOf(transactionId.toString(),personId.toString()))
+        if(deleted>0){toast("تراکنش حذف شد و مانده حساب به‌روزرسانی شد");showPerson(personId)}
+        else toast("تراکنش پیدا نشد")
+       }
+       .setNegativeButton("انصراف",null).show()
+    }
+   }.show()
+ }
+ private fun editTransaction(transactionId:Long,personId:Long,personName:String){
+  val c=db.rawQuery("SELECT kind,amount,day,note FROM person_transactions WHERE id=? AND person_id=?",arrayOf(transactionId.toString(),personId.toString()))
+  if(!c.moveToFirst()){c.close();toast("تراکنش پیدا نشد");showPerson(personId);return}
+  val kind=c.getString(0);val oldAmount=c.getLong(1);val oldDay=c.getString(2);val oldNote=c.getString(3).orEmpty();c.close()
+  val amount=inp("مبلغ به تومان",true).apply{setText(paMoney(oldAmount));enableThousandsGrouping()}
+  val date=inp("تاریخ شمسی (سال-ماه-روز)").apply{setText(oldDay)}
+  val note=inp("شرح عملیات").apply{setText(oldNote)}
+  val box=LinearLayout(this).apply{orientation=1;addView(amount);addView(date);addView(note)}
+  AlertDialog.Builder(this).setTitle(if(kind=="received")"ویرایش دریافتی" else "ویرایش پرداختی").setView(box)
+   .setPositiveButton("ذخیره تغییرات"){_,_->
+    val value=paDigits(amount.text.toString()).replace(Regex("[^0-9]"),"").toLongOrNull()
+    val rawDay=paDigits(date.text.toString()).trim().replace('/','-')
+    val parts=rawDay.split("-")
+    val validDate=parts.size==3 && parts.all{it.toIntOrNull()!=null} && run{
+     val y=parts[0].toInt();val m=parts[1].toInt();val d=parts[2].toInt()
+     val max=when{m in 1..6->31;m in 7..11->30;m==12 && Math.floorMod(y,33) in setOf(1,5,9,13,17,22,26,30)->30;m==12->29;else->0}
+     y in 1200..1600 && d in 1..max
+    }
+    if(value==null||value<=0||!validDate){toast("مبلغ مثبت و تاریخ شمسی معتبر وارد کنید");return@setPositiveButton}
+    val normalized="%04d-%02d-%02d".format(Locale.US,parts[0].toInt(),parts[1].toInt(),parts[2].toInt())
+    val values=ContentValues().apply{put("amount",value);put("day",normalized);put("note",note.text.toString().trim())}
+    val updated=db.update("person_transactions",values,"id=? AND person_id=?",arrayOf(transactionId.toString(),personId.toString()))
+    if(updated>0){toast("تراکنش اصلاح شد؛ مانده حساب و گزارش‌ها به‌روز شدند");showPerson(personId)}
+    else toast("ذخیره تغییرات انجام نشد")
+   }.setNegativeButton("انصراف",null).show()
+ }
  private fun summary(){
   page("گزارش جامع اشخاص","خلاصه مانده‌ها و گردش کلی حساب‌ها")
   var received=0L;var paid=0L
@@ -283,9 +327,9 @@ class PersonAccountsActivity:Activity(){
   card("مجموع پرداختی",paMoney(paid)+" تومان"){}
   card("مانده نهایی",paMoney(kotlin.math.abs(b))+" تومان • "+status(b)){}
   txt("تعداد عملیات: "+count,14f,false,muted);txt("ریزگردش حساب",18f,true)
-  val c=db.rawQuery("SELECT kind,amount,day,note FROM person_transactions WHERE person_id=? ORDER BY day DESC,id DESC",arrayOf(id.toString()))
+  val c=db.rawQuery("SELECT id,kind,amount,day,note FROM person_transactions WHERE person_id=? ORDER BY day DESC,id DESC",arrayOf(id.toString()))
   if(!c.moveToFirst())txt("تراکنشی برای نمایش وجود ندارد.",13f,false,muted)
-  else do{val k=c.getString(0);val a=c.getLong(1);val d=c.getString(2);val memo=c.getString(3).orEmpty();card((if(k=="received")"دریافتی" else "پرداختی")+" • "+paMoney(a)+" تومان",d+(if(memo.isNotBlank())" • "+memo else "")){} }while(c.moveToNext())
+  else do{val txId=c.getLong(0);val k=c.getString(1);val a=c.getLong(2);val d=c.getString(3);val memo=c.getString(4).orEmpty();card((if(k=="received")"دریافتی" else "پرداختی")+" • "+paMoney(a)+" تومان",d+(if(memo.isNotBlank())" • "+memo else "")+" • برای ویرایش یا حذف لمس کنید"){transactionActions(txId,id,name)} }while(c.moveToNext())
   c.close()
   btn("بازگشت به حساب شخص", secondary=true) { showPerson(id) }
  }
