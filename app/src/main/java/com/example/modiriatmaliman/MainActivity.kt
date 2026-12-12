@@ -12,6 +12,9 @@ import android.text.Editable
 import android.text.TextWatcher
 import java.text.NumberFormat
 import java.util.Locale
+import java.io.File
+import java.io.FileOutputStream
+import android.database.sqlite.SQLiteDatabase
 
 private fun latinDigits(value: String): String = value
     .replace(Regex("[۰-۹]")) { (it.value[0].code - '۰'.code).toString() }
@@ -197,6 +200,8 @@ class MainActivity : FragmentActivity() {
     private var swipeDownX = 0f
     private var swipeDownY = 0f
     private val exportRequestCode = 7314
+    private val backupCreateRequestCode = 7315
+    private val backupRestoreRequestCode = 7316
     private lateinit var db: DB
     private lateinit var root: LinearLayout
     private val green = 0xFF145A43.toInt()
@@ -416,6 +421,25 @@ class MainActivity : FragmentActivity() {
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: android.content.Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode == backupCreateRequestCode) {
+            if (resultCode == RESULT_OK && data?.data != null) {
+                try {
+                    val source = getDatabasePath("finance.db")
+                    db.writableDatabase.rawQuery("PRAGMA wal_checkpoint(FULL)", null).use { it.moveToFirst() }
+                    contentResolver.openOutputStream(data.data!!)?.use { output ->
+                        source.inputStream().use { input -> input.copyTo(output) }
+                    } ?: throw IllegalStateException("امکان ساخت فایل خروجی وجود ندارد")
+                    Toast.makeText(this, "پشتیبان با موفقیت ذخیره شد", Toast.LENGTH_LONG).show()
+                } catch (e: Exception) {
+                    Toast.makeText(this, "تهیه پشتیبان ناموفق بود: " + e.message, Toast.LENGTH_LONG).show()
+                }
+            }
+            return
+        }
+        if (requestCode == backupRestoreRequestCode) {
+            if (resultCode == RESULT_OK && data?.data != null) restoreBackup(data.data!!)
+            return
+        }
         if (requestCode == exportRequestCode && resultCode == RESULT_OK && data?.data != null) {
             try {
                 contentResolver.openOutputStream(data.data!!)?.use { it.write(pendingExport.toByteArray(Charsets.UTF_8)) }
@@ -486,12 +510,20 @@ class MainActivity : FragmentActivity() {
         add(card("مانده کل تا امروز", balance, 0xFFF1F0E9.toInt()))
         // Refresh these totals from person transactions every time the home screen is rendered.
         val peopleTotals = db.peopleBalanceTotals()
-        add(card("بدهی ما به اشخاص • بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red, red))
-        add(card("طلب ما از اشخاص • طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt(), success, success))
+        val peopleCards = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
+        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt(), success),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        add(peopleCards)
         add(text("منوی اصلی", 18f, true))
         add(menuTile("⇄", "دخل و خرج", "ثبت و مدیریت دریافت‌ها و هزینه‌ها") { showCashFlowMenu() })
         add(menuTile("♙", "دفتر حساب اشخاص", "مدیریت بدهی‌ها، طلب‌ها و تراکنش‌ها") { refreshHomeOnResume = true; startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
         add(menuTile("▤", "گزارش‌های مالی", "گزارش ماهانه، جامع و خروجی فایل") { showReportsMenu() })
+        add(menuTile("↻", "تهیه و بازیابی پشتیبان", "ذخیره یا بازگردانی تمام اطلاعات مالی") { showBackupMenu() })
         add(menuTile("ⓘ", "درباره برنامه", "اطلاعات توسعه‌دهنده و پشتیبانی") { showAbout() })
         add(text("آخرین تراکنش‌ها", 19f, true))
         val items = db.recent()
@@ -523,6 +555,107 @@ class MainActivity : FragmentActivity() {
         add(menuTile("▧", "خروجی Excel", "ذخیره گزارش در قالب فایل اکسل") { exportFinancialReport(false) })
         add(menuTile("▧", "خروجی HTML", "ساخت گزارش قابل مشاهده در مرورگر") { exportFinancialReport(true) })
         add(button("بازگشت به صفحه اصلی") { showHome() })
+    }
+
+    private fun peopleSummaryCard(title: String, status: String, amount: Long, bg: Int, accent: Int): View {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(10), dp(11), dp(10), dp(11))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(bg)
+                cornerRadius = dp(15).toFloat()
+                setStroke(dp(1), accent)
+            }
+        }
+        panel.addView(TextView(this).apply {
+            text = title
+            textSize = 12f
+            setTextColor(accent)
+            gravity = Gravity.RIGHT
+            setTypeface(null, Typeface.BOLD)
+            maxLines = 2
+        })
+        panel.addView(TextView(this).apply {
+            text = DB.fmt(amount) + " تومان"
+            textSize = 17f
+            setTextColor(accent)
+            gravity = Gravity.RIGHT
+            setTypeface(null, Typeface.BOLD)
+            maxLines = 1
+        })
+        panel.addView(TextView(this).apply {
+            text = status
+            textSize = 11f
+            setTextColor(accent)
+            gravity = Gravity.RIGHT
+        })
+        return panel
+    }
+
+    private fun showBackupMenu() {
+        registerPage { showBackupMenu() }
+        page()
+        add(text("تهیه و بازیابی پشتیبان", 25f, true, green))
+        add(text("از تمام اطلاعات مالی و حساب اشخاص یک فایل پشتیبان تهیه کنید یا نسخه قبلی را بازیابی کنید.", 14f, false, muted))
+        add(menuTile("⬇", "تهیه فایل پشتیبان", "ذخیره یک نسخه از اطلاعات فعلی گوشی") {
+            val intent = android.content.Intent(android.content.Intent.ACTION_CREATE_DOCUMENT).apply {
+                addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                type = "application/octet-stream"
+                putExtra(android.content.Intent.EXTRA_TITLE, "modiriat-mali-backup-" + todayJalali() + ".db")
+            }
+            startActivityForResult(intent, backupCreateRequestCode)
+        })
+        add(menuTile("⬆", "بازیابی از فایل پشتیبان", "جایگزینی اطلاعات فعلی با نسخه انتخاب‌شده") {
+            AlertDialog.Builder(this)
+                .setTitle("بازیابی پشتیبان")
+                .setMessage("با بازیابی، اطلاعات فعلی برنامه با اطلاعات فایل پشتیبان جایگزین می‌شود. پیش از ادامه، از اطلاعات فعلی نیز پشتیبان بگیرید. ادامه می‌دهید؟")
+                .setNegativeButton("انصراف", null)
+                .setPositiveButton("انتخاب فایل") { _, _ ->
+                    val intent = android.content.Intent(android.content.Intent.ACTION_OPEN_DOCUMENT).apply {
+                        addCategory(android.content.Intent.CATEGORY_OPENABLE)
+                        type = "*/*"
+                    }
+                    startActivityForResult(intent, backupRestoreRequestCode)
+                }.show()
+        })
+        add(button("بازگشت به صفحه اصلی") { showHome() })
+    }
+
+    private fun restoreBackup(uri: android.net.Uri) {
+        val temp = File(cacheDir, "finance-restore-check.db")
+        try {
+            contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(temp).use { output -> input.copyTo(output) }
+            } ?: throw IllegalStateException("خواندن فایل انتخاب‌شده ممکن نیست")
+            val checkDb = SQLiteDatabase.openDatabase(temp.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+            val integrity = checkDb.rawQuery("PRAGMA integrity_check", null).use { c ->
+                c.moveToFirst() && c.getString(0) == "ok"
+            }
+            val tables = mutableSetOf<String>()
+            checkDb.rawQuery("SELECT name FROM sqlite_master WHERE type='table'", null).use { c ->
+                while (c.moveToNext()) tables.add(c.getString(0))
+            }
+            checkDb.close()
+            if (!integrity || !tables.containsAll(setOf("entries", "people", "person_transactions"))) {
+                throw IllegalArgumentException("این فایل، پشتیبان معتبر برنامه مدیریت مالی من نیست")
+            }
+            db.close()
+            val databaseFile = getDatabasePath("finance.db")
+            File(databaseFile.path + "-wal").delete()
+            File(databaseFile.path + "-shm").delete()
+            temp.copyTo(databaseFile, overwrite = true)
+            temp.delete()
+            db = DB(this)
+            Toast.makeText(this, "اطلاعات با موفقیت بازیابی شد", Toast.LENGTH_LONG).show()
+            pageHistory.clear()
+            restoringPage = true
+            showHome()
+        } catch (e: Exception) {
+            temp.delete()
+            if (!db.isOpen) db = DB(this)
+            Toast.makeText(this, "بازیابی انجام نشد: " + (e.message ?: "خطای نامشخص"), Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun showAbout() {
