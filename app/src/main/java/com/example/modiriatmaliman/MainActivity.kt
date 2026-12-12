@@ -14,7 +14,6 @@ import java.text.NumberFormat
 import java.util.Locale
 import java.io.File
 import java.io.FileOutputStream
-import android.database.sqlite.SQLiteDatabase
 
 private fun latinDigits(value: String): String = value
     .replace(Regex("[۰-۹]")) { (it.value[0].code - '۰'.code).toString() }
@@ -624,6 +623,7 @@ class MainActivity : FragmentActivity() {
 
     private fun restoreBackup(uri: android.net.Uri) {
         val temp = File(cacheDir, "finance-restore-check.db")
+        var databaseClosed = false
         try {
             contentResolver.openInputStream(uri)?.use { input ->
                 FileOutputStream(temp).use { output -> input.copyTo(output) }
@@ -641,6 +641,7 @@ class MainActivity : FragmentActivity() {
                 throw IllegalArgumentException("این فایل، پشتیبان معتبر برنامه مدیریت مالی من نیست")
             }
             db.close()
+            databaseClosed = true
             val databaseFile = getDatabasePath("finance.db")
             File(databaseFile.path + "-wal").delete()
             File(databaseFile.path + "-shm").delete()
@@ -653,7 +654,7 @@ class MainActivity : FragmentActivity() {
             showHome()
         } catch (e: Exception) {
             temp.delete()
-            if (!db.isOpen) db = DB(this)
+            if (databaseClosed) db = DB(this)
             Toast.makeText(this, "بازیابی انجام نشد: " + (e.message ?: "خطای نامشخص"), Toast.LENGTH_LONG).show()
         }
     }
