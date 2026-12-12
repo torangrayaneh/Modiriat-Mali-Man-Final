@@ -208,6 +208,7 @@ class MainActivity : FragmentActivity() {
     private val red = 0xFFB3261E.toInt()
     private val success = 0xFF187A55.toInt()
     private val ink = 0xFF202A25.toInt()
+    private var activeTab = 0
     private val muted = 0xFF778078.toInt()
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
@@ -266,16 +267,92 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun page(): LinearLayout {
+        val screen = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(0xFFF7F5F0.toInt())
+        }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(18), dp(18), dp(12))
             setBackgroundColor(0xFFF7F5F0.toInt())
         }
-        val scroll = ScrollView(this)
-        scroll.addView(root)
-        setContentView(scroll)
+        val scroll = ScrollView(this).apply {
+            addView(root)
+            layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
+            isFillViewport = true
+        }
+        screen.addView(scroll)
+        screen.addView(bottomNavigation(), LinearLayout.LayoutParams(-1, dp(66)))
+        setContentView(screen)
         return root
+    }
+
+    private fun bottomNavigation(): View {
+        val items = listOf(
+            Triple("⌂", "خانه", 0),
+            Triple("⇄", "تراکنش", 1),
+            Triple("♙", "اشخاص", 2),
+            Triple("▤", "گزارش", 3),
+            Triple("⋯", "بیشتر", 4)
+        )
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            gravity = Gravity.CENTER
+            setPadding(dp(5), dp(5), dp(5), dp(5))
+            setBackgroundColor(0xFFFFFEFC.toInt())
+            elevation = dp(9).toFloat()
+            items.forEach { (icon, label, index) ->
+                val selected = activeTab == index
+                addView(LinearLayout(this@MainActivity).apply {
+                    orientation = LinearLayout.VERTICAL
+                    gravity = Gravity.CENTER
+                    isClickable = true
+                    isFocusable = true
+                    setPadding(dp(2), dp(3), dp(2), dp(3))
+                    setOnClickListener { navigateTab(index) }
+                    addView(TextView(this@MainActivity).apply {
+                        text = icon
+                        textSize = if (selected) 22f else 20f
+                        gravity = Gravity.CENTER
+                        setTextColor(if (selected) 0xFFAD7A25.toInt() else 0xFF77736B.toInt())
+                    })
+                    addView(TextView(this@MainActivity).apply {
+                        text = label
+                        textSize = 10.5f
+                        gravity = Gravity.CENTER
+                        setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                        setTextColor(if (selected) 0xFFAD7A25.toInt() else 0xFF77736B.toInt())
+                    })
+                }, LinearLayout.LayoutParams(0, -1, 1f))
+            }
+        }
+    }
+
+    private fun navigateTab(index: Int) {
+        when (index) {
+            0 -> showHome()
+            1 -> showCashFlowMenu()
+            2 -> {
+                activeTab = 2
+                refreshHomeOnResume = true
+                startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
+            }
+            3 -> showReportsMenu()
+            4 -> showMoreMenu()
+        }
+    }
+
+    private fun showMoreMenu() {
+        activeTab = 4
+        registerPage { showMoreMenu() }
+        page()
+        add(text("امکانات", 25f, true, ink))
+        add(text("پشتیبان‌گیری و ابزارهای برنامه", 14f, false, muted))
+        add(menuTile("↻", "تهیه و بازیابی پشتیبان", "ذخیره یا بازگردانی اطلاعات مالی") { showBackupMenu() })
+        add(menuTile("ⓘ", "درباره برنامه", "اطلاعات نسخه و پشتیبانی") { showAbout() })
     }
 
     private fun text(s: String, size: Float = 16f, bold: Boolean = false, color: Int = ink): TextView =
@@ -517,18 +594,19 @@ class MainActivity : FragmentActivity() {
             }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(this@MainActivity).apply {
                 text = icon
-                textSize = 23f
+                textSize = 18f
                 gravity = Gravity.CENTER
                 setTextColor(0xFFFFFFFF.toInt())
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(accent)
                     cornerRadius = dp(13).toFloat()
                 }
-            }, LinearLayout.LayoutParams(dp(34), dp(34)))
+            }, LinearLayout.LayoutParams(dp(29), dp(29)))
         }
     }
 
     private fun showHome() {
+        activeTab = 0
         if (!restoringPage) {
             pageHistory.clear()
             currentPage = null
@@ -573,10 +651,19 @@ class MainActivity : FragmentActivity() {
             addView(text("منوی اصلی", 21f, true, ink).apply { gravity = Gravity.CENTER })
             addView(View(this@MainActivity), LinearLayout.LayoutParams(0, dp(1), 1f).apply { marginStart = dp(12) })
         })
-        add(menuTile("⇄", "دخل و خرج", "ثبت و مدیریت دریافت‌ها و هزینه‌ها") { showCashFlowMenu() })
-        add(menuTile("♙", "دفتر حساب اشخاص", "مدیریت بدهی‌ها، طلب‌ها و تراکنش‌ها") { refreshHomeOnResume = true; startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
-        add(menuTile("▤", "گزارش‌های مالی", "گزارش ماهانه، جامع و خروجی فایل") { showReportsMenu() })
-        add(menuTile("↻", "تهیه و بازیابی پشتیبان", "ذخیره یا بازگردانی تمام اطلاعات مالی") { showBackupMenu() })
+        add(text("دسترسی سریع", 17f, true, ink))
+        val homeShortcuts = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        homeShortcuts.addView(quickActionTile("＋", "تراکنش‌ها", "مدیریت دریافت و هزینه", 0xFFAD7A25.toInt(), 0xFFFFF8EA.toInt()) { showCashFlowMenu() },
+            LinearLayout.LayoutParams(0, dp(70), 1f).apply { marginEnd = dp(5) })
+        homeShortcuts.addView(quickActionTile("♙", "حساب اشخاص", "طلب و بدهی", 0xFFAD7A25.toInt(), 0xFFFFF8EA.toInt()) {
+            activeTab = 2
+            refreshHomeOnResume = true
+            startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
+        }, LinearLayout.LayoutParams(0, dp(70), 1f).apply { marginStart = dp(5) })
+        add(homeShortcuts)
         add(text("آخرین تراکنش‌ها", 18f, true, ink))
         val items = db.recent()
         if (items.isEmpty()) add(text("هنوز تراکنشی ثبت نشده است.", 14f, false, muted))
@@ -618,6 +705,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showCashFlowMenu() {
+        activeTab = 1
         registerPage { showCashFlowMenu() }
         page()
         add(text("مدیریت دخل و خرج", 26f, true, green))
@@ -628,6 +716,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showReportsMenu() {
+        activeTab = 3
         registerPage { showReportsMenu() }
         page()
         add(text("گزارش اشخاص و گزارش‌ها", 25f, true, green))
@@ -676,6 +765,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showBackupMenu() {
+        activeTab = 4
         registerPage { showBackupMenu() }
         page()
         add(text("تهیه و بازیابی پشتیبان", 25f, true, green))
@@ -743,6 +833,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showAbout() {
+        activeTab = 4
         registerPage { showAbout() }
         page()
         add(text("درباره ما", 27f, true, green))
@@ -804,6 +895,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showEntryList(kind: String) {
+        activeTab = 1
         registerPage { showEntryList(kind) }
         page()
         val income = kind == "income"
@@ -918,6 +1010,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showEntry(kind: String) {
+        activeTab = 1
         registerPage { showEntry(kind) }
         page()
         val income = kind == "income"
@@ -969,6 +1062,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showComprehensiveReport() {
+        activeTab = 3
         registerPage { showComprehensiveReport() }
         page()
         add(text("گزارش جامع مالی", 25f, true, green))
@@ -1007,6 +1101,7 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun showReport() {
+        activeTab = 3
         registerPage { showReport() }
         page()
         add(text("گزارش ماهانه", 24f, true, green))
