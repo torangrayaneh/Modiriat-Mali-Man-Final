@@ -457,56 +457,64 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(15), dp(11), dp(15), dp(11))
+            setPadding(dp(14), dp(10), dp(14), dp(10))
+            minimumHeight = dp(86)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFFFFF.toInt())
-                cornerRadius = dp(17).toFloat()
-                setStroke(dp(1), 0xFFE7E1D4.toInt())
+                setColor(0xFFFFFEFC.toInt())
+                cornerRadius = dp(19).toFloat()
+                setStroke(dp(1), 0xFFEADCC2.toInt())
             }
-            elevation = dp(2).toFloat()
+            elevation = dp(3).toFloat()
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
         }
-        val iconView = TextView(this).apply {
+        tile.addView(TextView(this).apply {
             text = icon
-            textSize = 23f
+            textSize = 25f
             gravity = Gravity.CENTER
-            setTextColor(0xFF9A7838.toInt())
+            setTextColor(0xFFB17A16.toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFF7F2E8.toInt())
-                cornerRadius = dp(13).toFloat()
+                setColor(0xFFFAF0DB.toInt())
+                cornerRadius = dp(15).toFloat()
             }
-        }
-        tile.addView(iconView, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginStart = dp(12) })
-        val labels = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL; gravity = Gravity.CENTER_VERTICAL }
-        labels.addView(text(title, 16f, true, ink))
-        labels.addView(text(subtitle, 12f, false, muted))
-        tile.addView(labels, LinearLayout.LayoutParams(0, -2, 1f))
+        }, LinearLayout.LayoutParams(dp(54), dp(54)).apply { marginStart = dp(12) })
+        tile.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            addView(text(title, 17f, true, ink).apply { gravity = Gravity.CENTER })
+            addView(text(subtitle, 12f, false, muted).apply { gravity = Gravity.CENTER })
+        }, LinearLayout.LayoutParams(0, -2, 1f))
         tile.addView(TextView(this).apply {
             text = "‹"
-            textSize = 27f
-            setTextColor(0xFF9A7838.toInt())
+            textSize = 28f
+            setTextColor(0xFFB17A16.toInt())
             gravity = Gravity.CENTER
-        }, LinearLayout.LayoutParams(dp(24), -1))
+        }, LinearLayout.LayoutParams(dp(25), -1))
         return tile
     }
 
     private fun quickActionTile(icon: String, title: String, subtitle: String, accent: Int, backgroundColor: Int, action: () -> Unit): View {
         return LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
+            gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(12), dp(12), dp(12), dp(12))
+            setPadding(dp(8), dp(8), dp(8), dp(8))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(backgroundColor)
-                cornerRadius = dp(16).toFloat()
+                cornerRadius = dp(19).toFloat()
                 setStroke(dp(1), accent)
             }
-            elevation = dp(1).toFloat()
+            elevation = dp(2).toFloat()
             isClickable = true
             isFocusable = true
             setOnClickListener { action() }
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                addView(text(title, 15f, true, accent).apply { gravity = Gravity.CENTER })
+                addView(text(subtitle, 10f, false, muted).apply { gravity = Gravity.CENTER })
+            }, LinearLayout.LayoutParams(0, -2, 1f))
             addView(TextView(this@MainActivity).apply {
                 text = icon
                 textSize = 23f
@@ -514,15 +522,9 @@ class MainActivity : FragmentActivity() {
                 setTextColor(0xFFFFFFFF.toInt())
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(accent)
-                    cornerRadius = dp(12).toFloat()
+                    cornerRadius = dp(13).toFloat()
                 }
-            }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(9) })
-            addView(LinearLayout(this@MainActivity).apply {
-                orientation = LinearLayout.VERTICAL
-                gravity = Gravity.CENTER_VERTICAL
-                addView(text(title, 14f, true, accent))
-                addView(text(subtitle, 11f, false, ink))
-            }, LinearLayout.LayoutParams(0, -2, 1f))
+            }, LinearLayout.LayoutParams(dp(34), dp(34)))
         }
     }
 
@@ -533,47 +535,86 @@ class MainActivity : FragmentActivity() {
         }
         registerPage { showHome() }
         page()
-        add(text("مدیریت مالی من", 26f, true, green))
-        add(text("خلاصه وضعیت مالی • ${persianDigits(todayJalali())} • مبالغ به تومان", 13f, false, muted))
+        add(text("مدیریت مالی من", 25f, true, ink).apply { gravity = Gravity.CENTER })
+        add(text("خلاصه وضعیت مالی  •  ${persianDigits(todayJalali())}  •  مبالغ به تومان", 12f, false, muted).apply { gravity = Gravity.CENTER })
         val month = currentMonth()
         val income = db.total("income", month)
-        val expense = db.total("expense", month)
         val balance = db.total("income") - db.total("expense")
-        add(card("واریزی‌های این ماه", income, 0xFFE8F5EE.toInt()))
-        add(card("هزینه‌های این ماه", expense, 0xFFFFEFED.toInt()))
-        add(card("مانده کل تا امروز", balance, 0xFFF1F0E9.toInt()))
-        // Refresh these totals from person transactions every time the home screen is rendered.
+        add(homeSummaryCard("واریزی‌های این ماه", income, 0xFFFFF8EF.toInt(), 0xFFB17A16.toInt(), "▣"))
+        add(homeSummaryCard("مانده کل تا امروز", balance, 0xFFFFFEF9.toInt(), 0xFFB17A16.toInt(), "↗"))
+
+        // نمایش مانده اشخاص در دو کارت هم‌سطح و با رنگ‌بندی ثابت
         val peopleTotals = db.peopleBalanceTotals()
         val peopleCards = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
-        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt(), success),
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, 0xFFEAF6EF.toInt(), success),
+            LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginEnd = dp(5) })
+        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, 0xFFFFEFEC.toInt(), red),
+            LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginStart = dp(5) })
         add(peopleCards)
+
         val quickActions = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        quickActions.addView(quickActionTile("＋", "ثبت واریزی", "افزودن درآمد", 0xFF187A55.toInt(), 0xFFE8F5EE.toInt()) { showEntry("income") },
-            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginEnd = dp(4) })
-        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", 0xFFB3261E.toInt(), 0xFFFFEFED.toInt()) { showEntry("expense") },
-            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginStart = dp(4) })
+        quickActions.addView(quickActionTile("+", "ثبت واریزی", "افزودن درآمد", 0xFF187A55.toInt(), 0xFFEAF6EF.toInt()) { showEntry("income") },
+            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginEnd = dp(5) })
+        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", 0xFFB3261E.toInt(), 0xFFFFEFEC.toInt()) { showEntry("expense") },
+            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginStart = dp(5) })
         add(quickActions)
-        add(text("منوی اصلی", 18f, true))
+
+        add(LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setPadding(0, dp(8), 0, dp(7))
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, dp(1), 1f).apply { marginEnd = dp(12) })
+            addView(text("منوی اصلی", 21f, true, ink).apply { gravity = Gravity.CENTER })
+            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, dp(1), 1f).apply { marginStart = dp(12) })
+        })
         add(menuTile("⇄", "دخل و خرج", "ثبت و مدیریت دریافت‌ها و هزینه‌ها") { showCashFlowMenu() })
         add(menuTile("♙", "دفتر حساب اشخاص", "مدیریت بدهی‌ها، طلب‌ها و تراکنش‌ها") { refreshHomeOnResume = true; startActivity(android.content.Intent(this, PersonAccountsActivity::class.java)) })
         add(menuTile("▤", "گزارش‌های مالی", "گزارش ماهانه، جامع و خروجی فایل") { showReportsMenu() })
         add(menuTile("↻", "تهیه و بازیابی پشتیبان", "ذخیره یا بازگردانی تمام اطلاعات مالی") { showBackupMenu() })
-        add(menuTile("ⓘ", "درباره برنامه", "اطلاعات توسعه‌دهنده و پشتیبانی") { showAbout() })
-        add(text("آخرین تراکنش‌ها", 19f, true))
+        add(text("آخرین تراکنش‌ها", 18f, true, ink))
         val items = db.recent()
         if (items.isEmpty()) add(text("هنوز تراکنشی ثبت نشده است.", 14f, false, muted))
         else items.forEach { add(text(it, 14f, false)) }
         add(text("تمام تاریخ‌ها شمسی هستند و اطلاعات روی همین گوشی ذخیره می‌شوند.", 12f, false, muted))
-        add(text("توسعه و پشتیبانی: ترنج رایانه اسپادانا", 12f, true, muted))
+        add(text("توسعه و پشتیبانی: ترنج رایانه اسپادانا", 12f, true, muted).apply { gravity = Gravity.CENTER })
+    }
+
+    private fun homeSummaryCard(title: String, value: Long, bg: Int, accent: Int, icon: String): View {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(bg)
+                cornerRadius = dp(22).toFloat()
+                setStroke(dp(1), 0xFFE8C98F.toInt())
+            }
+            elevation = dp(3).toFloat()
+        }
+        panel.addView(LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            addView(text(title, 15f, true, muted))
+            addView(text("${DB.fmt(value)} تومان", 25f, true, ink))
+        }, LinearLayout.LayoutParams(0, -2, 1f))
+        panel.addView(TextView(this).apply {
+            text = icon
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(accent)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFAF0DC.toInt())
+                cornerRadius = dp(30).toFloat()
+            }
+        }, LinearLayout.LayoutParams(dp(58), dp(58)))
+        return panel
     }
 
     private fun showCashFlowMenu() {
