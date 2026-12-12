@@ -199,6 +199,8 @@ class MainActivity : FragmentActivity() {
     private lateinit var db: DB
     private lateinit var root: LinearLayout
     private val green = 0xFF145A43.toInt()
+    private val red = 0xFFB3261E.toInt()
+    private val success = 0xFF187A55.toInt()
     private val ink = 0xFF202A25.toInt()
     private val muted = 0xFF778078.toInt()
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
@@ -207,7 +209,7 @@ class MainActivity : FragmentActivity() {
         super.onCreate(savedInstanceState)
         db = DB(this)
         window.statusBarColor = 0xFFF4F2EC.toInt()
-        window.navigationBarColor = 0xFFF5F7F6.toInt()
+        window.navigationBarColor = 0xFFF7F5F0.toInt()
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         AppSecurity.requireFingerprint(this) { showHome() }
     }
@@ -253,7 +255,7 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(18), dp(18), dp(12))
-            setBackgroundColor(0xFFF5F7F6.toInt())
+            setBackgroundColor(0xFFF7F5F0.toInt())
         }
         val scroll = ScrollView(this)
         scroll.addView(root)
@@ -469,17 +471,17 @@ class MainActivity : FragmentActivity() {
         val income = db.total("income", month)
         val expense = db.total("expense", month)
         val balance = db.total("income") - db.total("expense")
-        add(card("واریزی‌های این ماه", income, 0xFFE5F4EC.toInt()))
-        add(card("هزینه‌های این ماه", expense, 0xFFFBE9E7.toInt()))
-        add(card("مانده کل تا امروز", balance, 0xFFE8EEF9.toInt()))
+        add(card("واریزی‌های این ماه", income, 0xFFE8F5EE.toInt()))
+        add(card("هزینه‌های این ماه", expense, 0xFFFFEFED.toInt()))
+        add(card("مانده کل تا امروز", balance, 0xFFF1F0E9.toInt()))
         val peopleTotals = db.peopleBalanceTotals()
         val peopleBalanceRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        peopleBalanceRow.addView(card("طلب اشخاص از ما", peopleTotals.first, 0xFFFFF1DF.toInt()),
+        peopleBalanceRow.addView(card("بدهی ما به اشخاص • بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
-        peopleBalanceRow.addView(card("بدهی اشخاص به ما", peopleTotals.second, 0xFFE5F4EC.toInt()),
+        peopleBalanceRow.addView(card("طلب ما از اشخاص • طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt()),
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         add(peopleBalanceRow)
         add(text("منوی اصلی", 18f, true))
@@ -531,7 +533,7 @@ class MainActivity : FragmentActivity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFFFFFFFF.toInt())
                 cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), 0xFFE5DCC8.toInt())
+                setStroke(dp(1), 0xFFD8C9A8.toInt())
             }
         }
         panel.addView(text("توسعه‌دهنده و پشتیبان", 14f, false, muted))
