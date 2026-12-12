@@ -492,6 +492,40 @@ class MainActivity : FragmentActivity() {
         return tile
     }
 
+    private fun quickActionTile(icon: String, title: String, subtitle: String, accent: Int, backgroundColor: Int, action: () -> Unit): View {
+        return LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(12), dp(12), dp(12), dp(12))
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(backgroundColor)
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), accent)
+            }
+            elevation = dp(1).toFloat()
+            isClickable = true
+            isFocusable = true
+            setOnClickListener { action() }
+            addView(TextView(this@MainActivity).apply {
+                text = icon
+                textSize = 23f
+                gravity = Gravity.CENTER
+                setTextColor(0xFFFFFFFF.toInt())
+                background = android.graphics.drawable.GradientDrawable().apply {
+                    setColor(accent)
+                    cornerRadius = dp(12).toFloat()
+                }
+            }, LinearLayout.LayoutParams(dp(42), dp(42)).apply { marginStart = dp(9) })
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER_VERTICAL
+                addView(text(title, 14f, true, accent))
+                addView(text(subtitle, 11f, false, ink))
+            }, LinearLayout.LayoutParams(0, -2, 1f))
+        }
+    }
+
     private fun showHome() {
         if (!restoringPage) {
             pageHistory.clear()
@@ -523,10 +557,10 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        quickActions.addView(menuTile("＋", "ثبت واریزی", "ثبت درآمد") { showEntry("income") },
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
-        quickActions.addView(menuTile("−", "ثبت هزینه", "ثبت مخارج") { showEntry("expense") },
-            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
+        quickActions.addView(quickActionTile("＋", "ثبت واریزی", "افزودن درآمد", 0xFF187A55.toInt(), 0xFFE8F5EE.toInt()) { showEntry("income") },
+            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginEnd = dp(4) })
+        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", 0xFFB3261E.toInt(), 0xFFFFEFED.toInt()) { showEntry("expense") },
+            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginStart = dp(4) })
         add(quickActions)
         add(text("منوی اصلی", 18f, true))
         add(menuTile("⇄", "دخل و خرج", "ثبت و مدیریت دریافت‌ها و هزینه‌ها") { showCashFlowMenu() })
