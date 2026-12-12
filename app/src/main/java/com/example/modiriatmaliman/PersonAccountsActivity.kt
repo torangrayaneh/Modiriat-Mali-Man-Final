@@ -119,8 +119,8 @@ class PersonAccountsActivity:Activity(){
     box.addView(TextView(this).apply{text=name;textSize=18f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1);setOnClickListener{showPerson(id)}})
     box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b==0L)muted else green);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
-    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(green);setOnClickListener{transactionPage(id,name,"received")}}
-    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(green);backgroundTintList=android.content.res.ColorStateList.valueOf(0xFFE2EEE8.toInt());setOnClickListener{transactionPage(id,name,"paid")}}
+    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(green);setOnClickListener{showPerson(id,"received")}}
+    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(green);backgroundTintList=android.content.res.ColorStateList.valueOf(0xFFE2EEE8.toInt());setOnClickListener{showPerson(id,"paid")}}
     actions.addView(receive,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginEnd=dp(5)})
     actions.addView(pay,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginStart=dp(5)})
     box.addView(actions)
@@ -144,7 +144,7 @@ class PersonAccountsActivity:Activity(){
    }catch(e:Exception){toast("این نام قبلاً ثبت شده یا اطلاعات نامعتبر است")}
   }.setNegativeButton("انصراف",null).show()
  }
- private fun showPerson(id:Long){
+ private fun showPerson(id:Long,initialKind:String?=null){
   registerPage{showPerson(id)}
   val p=db.rawQuery("SELECT name,phone,note FROM people WHERE id=?",arrayOf(id.toString()))
   if(!p.moveToFirst()){p.close();showList();return}
@@ -166,6 +166,7 @@ class PersonAccountsActivity:Activity(){
   val memo=inp("شرح عملیات (اختیاری)")
   val type=Spinner(this).apply{
    adapter=ArrayAdapter(this@PersonAccountsActivity,android.R.layout.simple_spinner_dropdown_item,arrayOf("دریافت از شخص • افزایش بدهی ما","پرداخت به شخص • افزایش طلب ما"))
+   if(initialKind=="paid")setSelection(1)
   }
   add(type)
   txt("مبلغ",12f,false,muted);add(amount)
