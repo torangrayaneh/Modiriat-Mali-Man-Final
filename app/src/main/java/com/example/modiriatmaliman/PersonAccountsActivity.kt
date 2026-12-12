@@ -20,12 +20,12 @@ private fun paMoney(v:Long)=NumberFormat.getInstance(Locale("fa","IR")).format(v
 class PersonAccountsActivity:Activity(){
  private lateinit var db:SQLiteDatabase
  private lateinit var root:LinearLayout
- private val green=0xFF145A43.toInt()
- private val red=0xFFB3261E.toInt()
- private val success=0xFF187A55.toInt()
- private val ink=0xFF202A25.toInt()
- private val muted=0xFF778078.toInt()
- private val bg=0xFFF7F5F0.toInt()
+ private val green=0xFF0F5C4E.toInt()
+ private val red=0xFFD66F66.toInt()
+ private val success=0xFF16A38A.toInt()
+ private val ink=0xFF141E1C.toInt()
+ private val muted=0xFF647470.toInt()
+ private val bg=0xFFF7F9F8.toInt()
  private val pageHistory=ArrayDeque<()->Unit>()
  private var currentPage:(()->Unit)?=null
  private var restoringPage=false
@@ -79,7 +79,7 @@ class PersonAccountsActivity:Activity(){
   add(TextView(this).apply{text=s;textSize=size;setTextColor(color);gravity=Gravity.RIGHT;if(bold)setTypeface(null,1);setPadding(0,dp(5),0,dp(5))})
  }
  private fun btn(s:String,secondary:Boolean=false,f:()->Unit){
-  add(Button(this).apply{text=s;isAllCaps=false;isEnabled=true;isClickable=true;minHeight=dp(48);setTextColor(if(secondary)green else -1);backgroundTintList=android.content.res.ColorStateList.valueOf(if(secondary)0xFFE2EEE8.toInt() else green);setOnClickListener{f()}})
+  add(Button(this).apply{text=s;isAllCaps=false;isEnabled=true;isClickable=true;minHeight=dp(48);setTextColor(if(secondary)green else -1);backgroundTintList=android.content.res.ColorStateList.valueOf(if(secondary)0xFFE2F1EC.toInt() else green);setOnClickListener{f()}})
  }
  private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(10).toFloat();setStroke(dp(1),0xFFDCE5DF.toInt())}}
  private fun card(title:String,detail:String,action:()->Unit){
@@ -125,7 +125,7 @@ class PersonAccountsActivity:Activity(){
     box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b>0L)red else if(b<0L)success else muted);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
     val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(green);setOnClickListener{showPerson(id,"received")}}
-    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(green);backgroundTintList=android.content.res.ColorStateList.valueOf(0xFFE2EEE8.toInt());setOnClickListener{showPerson(id,"paid")}}
+    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(green);backgroundTintList=android.content.res.ColorStateList.valueOf(0xFFE2F1EC.toInt());setOnClickListener{showPerson(id,"paid")}}
     actions.addView(receive,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginEnd=dp(5)})
     actions.addView(pay,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginStart=dp(5)})
     box.addView(actions)
@@ -211,7 +211,7 @@ class PersonAccountsActivity:Activity(){
    panel.addView(TextView(this).apply{text=dayValue+(if(detail.isNotBlank())" • "+detail else "");textSize=12f;setTextColor(muted);gravity=Gravity.RIGHT})
    val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
    val edit=Button(this).apply{text="✎ اصلاح";isAllCaps=false;setOnClickListener{editTransaction(txId,id,name)}}
-   val delete=Button(this).apply{text="حذف";isAllCaps=false;setTextColor(0xFFB3261E.toInt());setOnClickListener{
+   val delete=Button(this).apply{text="حذف";isAllCaps=false;setTextColor(0xFFD66F66.toInt());setOnClickListener{
     AlertDialog.Builder(this@PersonAccountsActivity).setTitle("حذف عملیات")
      .setMessage("این تراکنش حذف شود؟ مانده حساب بلافاصله دوباره محاسبه می‌شود.")
      .setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->
