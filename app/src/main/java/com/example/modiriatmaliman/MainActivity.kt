@@ -348,7 +348,7 @@ class MainActivity : FragmentActivity() {
                 out.append("<h2>").append(htmlEscape(personName)).append("</h2>")
                 out.append("<p>جمع دریافت: ").append(money(received)).append(" | جمع پرداخت: ").append(money(paid)).append("</p>")
                 out.append("<p><b>مانده: ").append(money(kotlin.math.abs(balance))).append(" — ")
-                    .append(if (balance > 0) "طلبکار از ما" else if (balance < 0) "بدهکار به ما" else "تسویه")
+                    .append(if (balance > 0) "بدهکارم" else if (balance < 0) "طلبکارم" else "تسویه")
                     .append("</b></p>")
                 out.append("<table><tr><th>نوع</th><th>مبلغ</th><th>تاریخ شمسی</th><th>شرح</th></tr>")
                 if (transactions.isEmpty()) out.append("<tr><td colspan='4'>تراکنشی ثبت نشده است.</td></tr>")
@@ -479,9 +479,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        peopleBalanceRow.addView(card("بدهی ما به اشخاص • بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt()),
+        peopleBalanceRow.addView(card("بدهی ما به اشخاص • بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red, red),
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(4) })
-        peopleBalanceRow.addView(card("طلب ما از اشخاص • طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt()),
+        peopleBalanceRow.addView(card("طلب ما از اشخاص • طلبکارم", peopleTotals.second, 0xFFE8F5EE.toInt(), success, success),
             LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(4) })
         add(peopleBalanceRow)
         add(text("منوی اصلی", 18f, true))
@@ -567,7 +567,7 @@ class MainActivity : FragmentActivity() {
         add(button("بازگشت به صفحه اصلی") { showHome() })
     }
 
-    private fun card(label: String, value: Long, bg: Int): View {
+    private fun card(label: String, value: Long, bg: Int, valueColor: Int = ink, labelColor: Int = muted): View {
         val box = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(14), dp(10), dp(14), dp(10))
@@ -577,8 +577,8 @@ class MainActivity : FragmentActivity() {
                 setStroke(dp(1), 0xFFE5DCC8.toInt())
             }
         }
-        box.addView(text(label, 14f, false, muted))
-        box.addView(text("${DB.fmt(value)} تومان", 23f, true))
+        box.addView(text(label, 14f, true, labelColor))
+        box.addView(text("${DB.fmt(value)} تومان", 23f, true, valueColor))
         return box
     }
 
