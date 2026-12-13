@@ -8,11 +8,15 @@
         android:allowBackup="false"
         android:fullBackupContent="false"
         android:supportsRtl="true">
-        <activity android:name=".PersonAccountsActivity" android:exported="false" />
+        <activity
+            android:name=".PersonAccountsActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:screenOrientation="portrait">
+            android:screenOrientation="portrait"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
