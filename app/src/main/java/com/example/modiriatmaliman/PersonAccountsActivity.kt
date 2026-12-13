@@ -74,7 +74,7 @@ class PersonAccountsActivity:Activity(){
   txt(title,25f,true,green)
   if(subtitle.isNotBlank())txt(subtitle,13f,false,muted)
  }
- private fun add(v:View){root.addView(v,LinearLayout.LayoutParams(FinancePalette.white,-2).apply{bottomMargin=dp(9)})}
+ private fun add(v:View){root.addView(v,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})}
  private fun txt(s:String,size:Float=15f,bold:Boolean=false,color:Int=ink){
   add(TextView(this).apply{text=s;textSize=size;setTextColor(color);gravity=Gravity.RIGHT;if(bold)setTypeface(null,1);setPadding(0,dp(5),0,dp(5))})
  }
@@ -203,7 +203,7 @@ class PersonAccountsActivity:Activity(){
     val normalized="%04d-%02d-%02d".format(Locale.US,parts[0].toInt(),parts[1].toInt(),parts[2].toInt())
     val kind=if(type.selectedItemPosition==0)"received" else "paid"
     val v=ContentValues().apply{put("person_id",id);put("kind",kind);put("amount",value);put("day",normalized);put("note",memo.text.toString().trim())}
-    if(db.insert("person_transactions",null,v)==FinancePalette.whiteL)toast("ثبت عملیات انجام نشد")
+    if(db.insert("person_transactions",null,v)==-1L)toast("ثبت عملیات انجام نشد")
     else{toast("عملیات ثبت شد");showPerson(id)}
    }
   }
@@ -378,8 +378,8 @@ class PersonAccountsActivity:Activity(){
  }
  private fun today():String{
   val c=java.util.Calendar.getInstance();val gy=c.get(1);val gm=c.get(2)+1;val gd=c.get(5);val gdays=intArrayOf(0,31,59,90,120,151,181,212,243,273,304,334);val gy2=if(gm>2)gy+1 else gy
-  var days=355666+365*gy+(gy2+3)/4-(gy2+99)/100+(gy2+399)/400+gd+gdays[gmFinancePalette.white];var jy=FinancePalette.white595+33*(days/12053);days%=12053;jy+=4*(days/1461);days%=1461
-  if(days>365){jy+=(daysFinancePalette.white)/365;days=(daysFinancePalette.white)%365};val jm=if(days<186)1+days/31 else 7+(daysFinancePalette.white86)/30;val jd=1+if(days<186)days%31 else (daysFinancePalette.white86)%30
+  var days=355666+365*gy+(gy2+3)/4-(gy2+99)/100+(gy2+399)/400+gd+gdays[gm-1];var jy=-1595+33*(days/12053);days%=12053;jy+=4*(days/1461);days%=1461
+  if(days>365){jy+=(days-1)/365;days=(daysFinancePalette.white)%365};val jm=if(days<186)1+days/31 else 7+(days-186)/30;val jd=1+if(days<186)days%31 else (daysFinancePalette.white86)%30
   return "%04d-%02d-%02d".format(Locale.US,jy,jm,jd)
  }
  private fun toast(s:String){Toast.makeText(this,s,Toast.LENGTH_LONG).show()}
