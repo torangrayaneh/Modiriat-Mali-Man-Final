@@ -398,6 +398,11 @@ class MainActivity : FragmentActivity() {
             refreshHomeOnResume = true
             startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
         })
+        val loanSummary = LoanStore.summary(this)
+        add(menuTile("▣", "مدیریت وام‌ها", "مانده ${DB.fmt(loanSummary.remainingAmount)} تومان • ${persianDigits(loanSummary.remainingInstallments.toString())} قسط باقی‌مانده") {
+            refreshHomeOnResume = true
+            startActivity(android.content.Intent(this, LoanManagementActivity::class.java))
+        })
         add(menuTile("↻", "تهیه و بازیابی پشتیبان", "ذخیره یا بازگردانی اطلاعات مالی") { showBackupMenu() })
         add(menuTile("ⓘ", "درباره برنامه", "اطلاعات نسخه و پشتیبانی") { showAbout() })
     }
@@ -722,6 +727,13 @@ class MainActivity : FragmentActivity() {
             FinancePalette.dangerSoft, FinancePalette.danger
         ), LinearLayout.LayoutParams(0, dp(112), 1f).apply { marginStart = dp(5) })
         add(peopleRow)
+
+        val loanSummary = LoanStore.summary(this)
+        add(menuTile("▣", "مدیریت وام‌ها",
+            "مانده وام‌ها: ${DB.fmt(loanSummary.remainingAmount)} تومان  •  ${persianDigits(loanSummary.remainingInstallments.toString())} قسط باقی‌مانده") {
+            refreshHomeOnResume = true
+            startActivity(android.content.Intent(this, LoanManagementActivity::class.java))
+        })
 
         add(text("دسترسی سریع", 18f, true, FinancePalette.primary))
         val firstActions = LinearLayout(this).apply {
