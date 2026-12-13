@@ -219,19 +219,19 @@ class MainActivity : FragmentActivity() {
     private val backupRestoreRequestCode = 7316
     private lateinit var db: DB
     private lateinit var root: LinearLayout
-    private val green = 0xFF0F5C4E.toInt()
+    private val green = 0xFF173F37.toInt()
     private val red = 0xFFD66F66.toInt()
-    private val success = 0xFF16A38A.toInt()
-    private val ink = 0xFF141E1C.toInt()
+    private val success = 0xFF21866F.toInt()
+    private val ink = 0xFF202923.toInt()
     private var activeTab = 0
-    private val muted = 0xFF647470.toInt()
+    private val muted = 0xFF77796F.toInt()
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = DB(this)
-        window.statusBarColor = 0xFFF7F9F8.toInt()
-        window.navigationBarColor = 0xFFF7F9F8.toInt()
+        window.statusBarColor = 0xFFF5F1E8.toInt()
+        window.navigationBarColor = 0xFFF5F1E8.toInt()
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         AppSecurity.requireFingerprint(this) { showHome() }
     }
@@ -285,7 +285,7 @@ class MainActivity : FragmentActivity() {
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(0xFFF7F5F0.toInt())
+            setBackgroundColor(0xFFF5F1E8.toInt())
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -317,8 +317,8 @@ class MainActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER
             setPadding(dp(5), dp(5), dp(5), dp(5))
-            setBackgroundColor(0xFFFFFEFC.toInt())
-            elevation = dp(9).toFloat()
+            setBackgroundColor(0xFF173F37.toInt())
+            elevation = dp(12).toFloat()
             items.forEach { (icon, label, index) ->
                 val selected = activeTab == index
                 addView(LinearLayout(this@MainActivity).apply {
@@ -326,20 +326,20 @@ class MainActivity : FragmentActivity() {
                     gravity = Gravity.CENTER
                     isClickable = true
                     isFocusable = true
-                    setPadding(dp(2), dp(3), dp(2), dp(3))
+                    setPadding(dp(3), dp(5), dp(3), dp(5))
                     setOnClickListener { navigateTab(index) }
                     addView(TextView(this@MainActivity).apply {
                         text = icon
-                        textSize = if (selected) 22f else 20f
+                        textSize = if (selected) 23f else 20f
                         gravity = Gravity.CENTER
-                        setTextColor(if (selected) 0xFFD99B26.toInt() else 0xFF647470.toInt())
+                        setTextColor(if (selected) 0xFFF1C76B.toInt() else 0xFFCAD4CE.toInt())
                     })
                     addView(TextView(this@MainActivity).apply {
                         text = label
                         textSize = 10.5f
                         gravity = Gravity.CENTER
                         setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
-                        setTextColor(if (selected) 0xFFAD7A25.toInt() else 0xFF77736B.toInt())
+                        setTextColor(if (selected) 0xFFF1C76B.toInt() else 0xFFD5DDD7.toInt())
                     })
                 }, LinearLayout.LayoutParams(0, -1, 1f))
             }
@@ -549,12 +549,12 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(14), dp(10), dp(14), dp(10))
-            minimumHeight = dp(86)
+            setPadding(dp(16), dp(12), dp(16), dp(12))
+            minimumHeight = dp(92)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFFFFFEFC.toInt())
-                cornerRadius = dp(19).toFloat()
-                setStroke(dp(1), 0xFFE5EAE7.toInt())
+                cornerRadius = dp(21).toFloat()
+                setStroke(dp(1), 0xFFE6D9BB.toInt())
             }
             elevation = dp(3).toFloat()
             isClickable = true
@@ -563,12 +563,12 @@ class MainActivity : FragmentActivity() {
         }
         tile.addView(TextView(this).apply {
             text = icon
-            textSize = 25f
+            textSize = 26f
             gravity = Gravity.CENTER
             setTextColor(0xFFB17A16.toInt())
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFAF0DB.toInt())
-                cornerRadius = dp(15).toFloat()
+                setColor(0xFFF7EBCF.toInt())
+                cornerRadius = dp(17).toFloat()
             }
         }, LinearLayout.LayoutParams(dp(54), dp(54)).apply { marginStart = dp(12) })
         tile.addView(LinearLayout(this).apply {
