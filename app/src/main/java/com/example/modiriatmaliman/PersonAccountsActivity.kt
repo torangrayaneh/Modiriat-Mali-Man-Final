@@ -79,16 +79,28 @@ class PersonAccountsActivity:Activity(){
   add(TextView(this).apply{text=s;textSize=size;setTextColor(color);gravity=Gravity.RIGHT;if(bold)setTypeface(null,1);setPadding(0,dp(5),0,dp(5))})
  }
  private fun btn(s:String,secondary:Boolean=false,f:()->Unit){
-  add(Button(this).apply{text=s;isAllCaps=false;isEnabled=true;isClickable=true;minHeight=dp(48);setTextColor(if(secondary)0xFF72551F.toInt() else -1);backgroundTintList=android.content.res.ColorStateList.valueOf(if(secondary)0xFFF3E7CC.toInt() else green);setOnClickListener{f()}})
+  add(Button(this).apply{
+   text=s;isAllCaps=false;isEnabled=true;isClickable=true;minHeight=dp(50);minWidth=dp(44)
+   textSize=14f;setPadding(dp(16),dp(8),dp(16),dp(8))
+   setTextColor(if(secondary)0xFF315C4E.toInt() else -1)
+   val shape=android.graphics.drawable.GradientDrawable().apply{
+    setColor(if(secondary)0xFFEAF2ED.toInt() else green)
+    cornerRadius=dp(16).toFloat()
+    setStroke(dp(1),if(secondary)0xFFD2E2D8.toInt() else 0xFFB9A16A.toInt())
+   }
+   background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF),shape,null)
+   setOnClickListener{f()}
+  })
  }
  private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFE1D7C4.toInt())}}
  private fun card(title:String,detail:String,action:()->Unit){
   val box=LinearLayout(this).apply{orientation=1;setPadding(dp(17),dp(14),dp(17),dp(14));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(18).toFloat();setStroke(dp(1),0xFFE6D9BB.toInt())};isClickable=true;isFocusable=true;setOnClickListener{action()}}
   val detailColor=when{detail.contains("بدهکارم")||detail.contains("بدهی ما به اشخاص")->red;detail.contains("طلبکارم")||detail.contains("طلب ما از اشخاص")->success;else->green}
   val detailBg=when{detailColor==red->0xFFFFEFED.toInt();detailColor==success->0xFFE8F5EE.toInt();else->-1}
-  box.background=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==-1)-1 else detailBg);cornerRadius=dp(19).toFloat();setStroke(dp(1),if(detailColor==red)0xFFF0C7C2.toInt() else if(detailColor==success)0xFFC9E4D4.toInt() else 0xFFE6D9BB.toInt())}
+  val cardShape=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==-1)-1 else detailBg);cornerRadius=dp(19).toFloat();setStroke(dp(1),if(detailColor==red)0xFFF0C7C2.toInt() else if(detailColor==success)0xFFC9E4D4.toInt() else 0xFFDCE6DF.toInt())}
+  box.background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x160E5A46),cardShape,null)
   box.addView(TextView(this).apply{text=title;textSize=17f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1)})
-  box.addView(TextView(this).apply{text=detail;textSize=14f;setTextColor(detailColor);gravity=Gravity.RIGHT;setTypeface(null,1)})
+  box.addView(TextView(this).apply{text=detail;textSize=14f;setTextColor(detailColor);gravity=Gravity.RIGHT;setTypeface(null,1);fontFeatureSettings="\"tnum\""})
   add(box)
  }
  private fun bal(id:Long):Long{
@@ -124,8 +136,8 @@ class PersonAccountsActivity:Activity(){
     box.addView(TextView(this).apply{text=name;textSize=18f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1);setOnClickListener{showPerson(id)}})
     box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b>0L)red else if(b<0L)success else muted);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
-    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(-1);backgroundTintList=android.content.res.ColorStateList.valueOf(green);setOnClickListener{showPerson(id,"received")}}
-    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(40);setTextColor(green);backgroundTintList=android.content.res.ColorStateList.valueOf(0xFFE2F1EC.toInt());setOnClickListener{showPerson(id,"paid")}}
+    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(-1);background=android.graphics.drawable.GradientDrawable().apply{setColor(green);cornerRadius=dp(13).toFloat()};setOnClickListener{showPerson(id,"received")}}
+    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(green);background=android.graphics.drawable.GradientDrawable().apply{setColor(0xFFE8F3ED.toInt());cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFC9DED1.toInt())};setOnClickListener{showPerson(id,"paid")}}
     actions.addView(receive,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginEnd=dp(5)})
     actions.addView(pay,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginStart=dp(5)})
     box.addView(actions)

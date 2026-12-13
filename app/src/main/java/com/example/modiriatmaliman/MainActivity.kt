@@ -390,12 +390,18 @@ class MainActivity : FragmentActivity() {
         textSize = 15f
         minHeight = dp(50)
         setTextColor(0xFFFFFFFF.toInt())
-        background = android.graphics.drawable.GradientDrawable().apply {
+        val shape = android.graphics.drawable.GradientDrawable().apply {
             setColor(green)
-            cornerRadius = dp(14).toFloat()
+            cornerRadius = dp(16).toFloat()
             setStroke(dp(1), 0xFFB9954A.toInt())
         }
-        setPadding(dp(12), dp(6), dp(12), dp(6))
+        background = android.graphics.drawable.RippleDrawable(
+            android.content.res.ColorStateList.valueOf(0x22FFFFFF),
+            shape,
+            null
+        )
+        minWidth = dp(44)
+        setPadding(dp(16), dp(8), dp(16), dp(8))
         setOnClickListener { action() }
     }
 
@@ -551,11 +557,16 @@ class MainActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(16), dp(12), dp(16), dp(12))
             minimumHeight = dp(92)
-            background = android.graphics.drawable.GradientDrawable().apply {
+            val shape = android.graphics.drawable.GradientDrawable().apply {
                 setColor(0xFFFFFEFC.toInt())
                 cornerRadius = dp(21).toFloat()
-                setStroke(dp(1), 0xFFE6D9BB.toInt())
+                setStroke(dp(1), 0xFFDCE6DF.toInt())
             }
+            background = android.graphics.drawable.RippleDrawable(
+                android.content.res.ColorStateList.valueOf(0x160E5A46),
+                shape,
+                null
+            )
             elevation = dp(3).toFloat()
             isClickable = true
             isFocusable = true
@@ -835,6 +846,7 @@ class MainActivity : FragmentActivity() {
         panel.addView(TextView(this).apply {
             text = DB.fmt(amount) + " تومان"
             textSize = 17f
+            fontFeatureSettings = "\"tnum\""
             setTextColor(accent)
             gravity = Gravity.RIGHT
             setTypeface(null, Typeface.BOLD)
@@ -975,7 +987,9 @@ class MainActivity : FragmentActivity() {
             }
         }
         box.addView(text(label, 14f, true, labelColor))
-        box.addView(text("${DB.fmt(value)} تومان", 23f, true, valueColor))
+        box.addView(text("${DB.fmt(value)} تومان", 23f, true, valueColor).apply {
+            fontFeatureSettings = "\"tnum\""
+        })
         return box
     }
 
@@ -1206,10 +1220,10 @@ class MainActivity : FragmentActivity() {
             val m = "%04d-%02d".format(Locale.US, parts[0].toInt(), parts[1].toInt())
             val income = db.total("income", m)
             val expense = db.total("expense", m)
-            result.addView(text("مجموع واریزی: ${DB.fmt(income)} تومان", 18f, true))
-            result.addView(text("مجموع هزینه: ${DB.fmt(expense)} تومان", 18f, true))
-            result.addView(text("مانده ماه: ${DB.fmt(income - expense)} تومان", 20f, true, green))
-            result.addView(text("مانده کل ثبت‌شده: ${DB.fmt(db.total("income") - db.total("expense"))} تومان", 14f, false, muted))
+            result.addView(text("مجموع واریزی: ${DB.fmt(income)} تومان", 18f, true).apply { fontFeatureSettings = "\"tnum\"" })
+            result.addView(text("مجموع هزینه: ${DB.fmt(expense)} تومان", 18f, true).apply { fontFeatureSettings = "\"tnum\"" })
+            result.addView(text("مانده ماه: ${DB.fmt(income - expense)} تومان", 20f, true, green).apply { fontFeatureSettings = "\"tnum\"" })
+            result.addView(text("مانده کل ثبت‌شده: ${DB.fmt(db.total("income") - db.total("expense"))} تومان", 14f, false, muted).apply { fontFeatureSettings = "\"tnum\"" })
         }
         add(button("نمایش گزارش") { update() })
         update()
