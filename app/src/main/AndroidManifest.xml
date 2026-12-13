@@ -9,6 +9,10 @@
         android:fullBackupContent="false"
         android:supportsRtl="true">
         <activity
+            android:name=".LoanManagementActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+        <activity
             android:name=".PersonAccountsActivity"
             android:exported="false"
             android:windowSoftInputMode="adjustResize" />
