@@ -692,7 +692,7 @@ class MainActivity : FragmentActivity() {
         val income = db.total("income", month)
         val balance = db.total("income") - db.total("expense")
         add(homeSummaryCard("واریزی‌های این ماه", income, FinancePalette.goldSoft, FinancePalette.goldDeep, "▣"))
-        add(homeSummaryCard("مانده کل تا امروز", balance, FinancePalette.primary, FinancePalette.white, "↗"))
+        add(homeSummaryCard("مانده کل تا امروز", balance, FinancePalette.goldSoft, FinancePalette.accent, "↗"))
 
         // نمایش مانده اشخاص در دو کارت هم‌سطح و با رنگ‌بندی ثابت
         val peopleTotals = db.peopleBalanceTotals()
@@ -761,8 +761,8 @@ class MainActivity : FragmentActivity() {
         panel.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(text(title, 15f, true, muted))
-            addView(text("${DB.fmt(value)} تومان", 25f, true, ink))
+            addView(text(title, 16f, true, FinancePalette.primary))
+            addView(text("${DB.fmt(value)} تومان", 27f, true, accent))
         }, LinearLayout.LayoutParams(0, -2, 1f))
         panel.addView(TextView(this).apply {
             text = icon
