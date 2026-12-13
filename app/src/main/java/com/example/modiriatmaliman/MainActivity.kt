@@ -671,78 +671,228 @@ class MainActivity : FragmentActivity() {
         }
         registerPage { showHome() }
         page()
-        val brandHeader = LinearLayout(this).apply {
+
+        // Header
+        val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             gravity = Gravity.CENTER_VERTICAL
-            setPadding(0, dp(2), 0, dp(4))
+            setPadding(0, dp(2), 0, dp(8))
         }
-        brandHeader.addView(ImageView(this).apply {
+        header.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_launcher)
             contentDescription = "لوگوی مدیریت مالی"
-        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(10) })
-        brandHeader.addView(LinearLayout(this).apply {
+        }, LinearLayout.LayoutParams(dp(48), dp(48)).apply { marginEnd = dp(11) })
+        header.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            addView(text("مدیریت مالی", 23f, true, green))
-            addView(text("کنترل بهتر، آینده روشن‌تر", 12f, false, muted))
+            addView(text("مدیریت مالی", 21f, true, FinancePalette.primary))
+            addView(text(todayJalali().let { persianDigits(it) }, 12f, false, FinancePalette.secondary))
         }, LinearLayout.LayoutParams(0, -2, 1f))
-        add(brandHeader)
-        add(text("خلاصه وضعیت مالی  •  ${persianDigits(todayJalali())}  •  مبالغ به تومان", 12f, false, muted))
-        val month = currentMonth()
-        val income = db.total("income", month)
-        val balance = db.total("income") - db.total("expense")
-        add(homeSummaryCard("واریزی‌های این ماه", income, FinancePalette.goldSoft, FinancePalette.goldDeep, "▣"))
-        add(homeSummaryCard("مانده کل تا امروز", balance, FinancePalette.goldSoft, FinancePalette.accent, "↗"))
-
-        // نمایش مانده اشخاص در دو کارت هم‌سطح و با رنگ‌بندی ثابت
-        val peopleTotals = db.peopleBalanceTotals()
-        val peopleCards = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
-        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, FinancePalette.accentSoft, success),
-            LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginEnd = dp(5) })
-        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, FinancePalette.dangerSoft, red),
-            LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginStart = dp(5) })
-        add(peopleCards)
-
-        val quickActions = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-        }
-        quickActions.addView(quickActionTile("+", "ثبت واریزی", "افزودن درآمد", FinancePalette.accent, FinancePalette.accentSoft) { showEntry("income") },
-            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginEnd = dp(5) })
-        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", FinancePalette.danger, FinancePalette.dangerSoft) { showEntry("expense") },
-            LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginStart = dp(5) })
-        add(quickActions)
-
-        add(LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
+        header.addView(TextView(this).apply {
+            text = "♧"
+            textSize = 22f
             gravity = Gravity.CENTER
-            setPadding(0, dp(8), 0, dp(7))
-            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, dp(1), 1f).apply { marginEnd = dp(12) })
-            addView(text("منوی اصلی", 21f, true, ink).apply { gravity = Gravity.CENTER })
-            addView(View(this@MainActivity), LinearLayout.LayoutParams(0, dp(1), 1f).apply { marginStart = dp(12) })
-        })
-        add(text("دسترسی سریع", 17f, true, ink))
-        val homeShortcuts = LinearLayout(this).apply {
+            setTextColor(FinancePalette.primary)
+            background = roundedBackground(FinancePalette.white, dp(14))
+            isClickable = true
+            setOnClickListener {
+                Toast.makeText(this@MainActivity, "اعلان جدیدی وجود ندارد", Toast.LENGTH_SHORT).show()
+            }
+        }, LinearLayout.LayoutParams(dp(44), dp(44)))
+        add(header)
+
+        val month = currentMonth()
+        val monthIncome = db.total("income", month)
+        val monthExpense = db.total("expense", month)
+        val balance = db.total("income") - db.total("expense")
+        add(dashboardBalanceCard(balance, monthIncome, monthExpense))
+
+        // Person balances: positive total is payable; negative total is receivable.
+        val peopleTotals = db.peopleBalanceTotals()
+        val peopleRow = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        homeShortcuts.addView(quickActionTile("＋", "تراکنش‌ها", "مدیریت دریافت و هزینه", FinancePalette.goldDeep, FinancePalette.goldSoft) { showCashFlowMenu() },
-            LinearLayout.LayoutParams(0, dp(70), 1f).apply { marginEnd = dp(5) })
-        homeShortcuts.addView(quickActionTile("♙", "حساب اشخاص", "طلب و بدهی", FinancePalette.goldDeep, FinancePalette.goldSoft) {
-            activeTab = 2
+        peopleRow.addView(peopleSummaryCard(
+            "طلب من از اشخاص", "طلبکارم", peopleTotals.second,
+            FinancePalette.accentSoft, FinancePalette.accent
+        ), LinearLayout.LayoutParams(0, dp(112), 1f).apply { marginEnd = dp(5) })
+        peopleRow.addView(peopleSummaryCard(
+            "بدهی من به اشخاص", "بدهکارم", peopleTotals.first,
+            FinancePalette.dangerSoft, FinancePalette.danger
+        ), LinearLayout.LayoutParams(0, dp(112), 1f).apply { marginStart = dp(5) })
+        add(peopleRow)
+
+        add(text("دسترسی سریع", 18f, true, FinancePalette.primary))
+        val firstActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        firstActions.addView(quickActionTile("＋", "ثبت واریزی", "افزودن درآمد",
+            FinancePalette.accent, FinancePalette.accentSoft) { showEntry("income") },
+            LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginEnd = dp(5) })
+        firstActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج",
+            FinancePalette.danger, FinancePalette.dangerSoft) { showEntry("expense") },
+            LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(5) })
+        add(firstActions)
+
+        val secondActions = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        secondActions.addView(quickActionTile("♙", "حساب اشخاص", "طلب و بدهی",
+            FinancePalette.accent, FinancePalette.accentSoft) {
             refreshHomeOnResume = true
             startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
-        }, LinearLayout.LayoutParams(0, dp(70), 1f).apply { marginStart = dp(5) })
-        add(homeShortcuts)
-        add(text("آخرین تراکنش‌ها", 18f, true, ink))
-        val items = db.recent()
-        if (items.isEmpty()) add(text("هنوز تراکنشی ثبت نشده است.", 14f, false, muted))
-        else items.forEach { add(text(it, 14f, false)) }
-        add(text("تمام تاریخ‌ها شمسی هستند و اطلاعات روی همین گوشی ذخیره می‌شوند.", 12f, false, muted))
-        add(text("توسعه و پشتیبانی: ترنج رایانه اسپادانا", 12f, true, muted).apply { gravity = Gravity.CENTER })
+        }, LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginEnd = dp(5) })
+        secondActions.addView(quickActionTile("◷", "بودجه", "کنترل هزینه ماه",
+            FinancePalette.goldDeep, FinancePalette.goldSoft) { showBudget() },
+            LinearLayout.LayoutParams(0, dp(78), 1f).apply { marginStart = dp(5) })
+        add(secondActions)
+
+        add(text("آخرین تراکنش‌ها", 18f, true, FinancePalette.primary))
+        val recent = db.recent()
+        if (recent.isEmpty()) {
+            val empty = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                gravity = Gravity.CENTER
+                setPadding(dp(16), dp(23), dp(16), dp(23))
+                background = roundedBackground(FinancePalette.white, dp(20))
+                addView(TextView(this@MainActivity).apply {
+                    text = "▤"
+                    textSize = 31f
+                    gravity = Gravity.CENTER
+                    setTextColor(FinancePalette.accent)
+                    background = roundedBackground(FinancePalette.accentSoft, dp(30))
+                    setPadding(dp(12), dp(7), dp(12), dp(7))
+                })
+                addView(text("هنوز تراکنشی ثبت نشده", 14f, true, FinancePalette.primary).apply {
+                    gravity = Gravity.CENTER
+                    setPadding(0, dp(10), 0, dp(3))
+                })
+                addView(text("اولین واریزی یا هزینه خود را ثبت کنید", 12f, false, FinancePalette.secondary).apply {
+                    gravity = Gravity.CENTER
+                })
+            }
+            add(empty)
+        } else {
+            recent.take(5).forEach { item ->
+                val row = TextView(this).apply {
+                    text = item
+                    textSize = 13f
+                    setTextColor(FinancePalette.primary)
+                    gravity = Gravity.RIGHT or Gravity.CENTER_VERTICAL
+                    setPadding(dp(13), dp(13), dp(13), dp(13))
+                    background = roundedBackground(FinancePalette.white, dp(15))
+                }
+                add(row)
+            }
+        }
+
+        // Quick add action, visually styled as a compact gold floating control.
+        val quickAdd = TextView(this).apply {
+            text = "+"
+            textSize = 30f
+            gravity = Gravity.CENTER
+            setTextColor(FinancePalette.white)
+            background = android.graphics.drawable.GradientDrawable().apply {
+                shape = android.graphics.drawable.GradientDrawable.OVAL
+                setColor(FinancePalette.gold)
+            }
+            elevation = dp(6).toFloat()
+            isClickable = true
+            isFocusable = true
+            contentDescription = "ثبت سریع تراکنش"
+            setOnClickListener { showEntry("income") }
+        }
+        root.addView(quickAdd, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
+            gravity = Gravity.CENTER_HORIZONTAL
+            topMargin = dp(2)
+            bottomMargin = dp(8)
+        })
+
+        add(text("اطلاعات روی همین گوشی ذخیره می‌شوند.", 11f, false, FinancePalette.secondary))
+    }
+
+    private fun roundedBackground(color: Int, radius: Int): android.graphics.drawable.GradientDrawable {
+        return android.graphics.drawable.GradientDrawable().apply {
+            setColor(color)
+            cornerRadius = radius.toFloat()
+        }
+    }
+
+    private fun dashboardBalanceCard(balance: Long, income: Long, expense: Long): View {
+        val panel = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(19), dp(18), dp(19), dp(17))
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xFF0B3D2E.toInt(), 0xFF14694B.toInt())
+            ).apply { cornerRadius = dp(27).toFloat() }
+            elevation = dp(3).toFloat()
+        }
+        panel.addView(TextView(this).apply {
+            text = "◈   مانده کل تا امروز"
+            textSize = 14f
+            setTextColor(0xFFE4EEE8.toInt())
+            gravity = Gravity.RIGHT
+        })
+        panel.addView(TextView(this).apply {
+            text = DB.fmt(balance)
+            textSize = 31f
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(FinancePalette.white)
+            fontFeatureSettings = "\"tnum\""
+            gravity = Gravity.RIGHT
+            setPadding(0, dp(7), 0, 0)
+            maxLines = 1
+        })
+        panel.addView(TextView(this).apply {
+            text = "تومان"
+            textSize = 12f
+            setTextColor(FinancePalette.gold)
+            gravity = Gravity.RIGHT
+            setPadding(0, 0, 0, dp(14))
+        })
+        val stats = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            layoutDirection = View.LAYOUT_DIRECTION_RTL
+        }
+        fun stat(title: String, value: Long, symbol: String): View {
+            return LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                setPadding(dp(11), dp(9), dp(11), dp(9))
+                background = roundedBackground(0x22FFFFFF, dp(15))
+                addView(TextView(this@MainActivity).apply {
+                    text = "$symbol  $title"
+                    textSize = 11f
+                    setTextColor(0xFFE4EEE8.toInt())
+                    gravity = Gravity.RIGHT
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = DB.fmt(value)
+                    textSize = 17f
+                    setTypeface(null, Typeface.BOLD)
+                    setTextColor(FinancePalette.white)
+                    fontFeatureSettings = "\"tnum\""
+                    gravity = Gravity.RIGHT
+                    setPadding(0, dp(5), 0, 0)
+                })
+                addView(TextView(this@MainActivity).apply {
+                    text = "تومان"
+                    textSize = 10f
+                    setTextColor(FinancePalette.gold)
+                    gravity = Gravity.RIGHT
+                })
+            }
+        }
+        stats.addView(stat("واریزی ماه", income, "↓"),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginEnd = dp(5) })
+        stats.addView(stat("هزینه ماه", expense, "↑"),
+            LinearLayout.LayoutParams(0, -2, 1f).apply { marginStart = dp(5) })
+        panel.addView(stats)
+        return panel
     }
 
     private fun homeSummaryCard(title: String, value: Long, bg: Int, accent: Int, icon: String): View {
