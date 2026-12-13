@@ -692,7 +692,7 @@ class MainActivity : FragmentActivity() {
         val income = db.total("income", month)
         val balance = db.total("income") - db.total("expense")
         add(homeSummaryCard("واریزی‌های این ماه", income, FinancePalette.goldSoft, FinancePalette.goldDeep, "▣"))
-        add(homeSummaryCard("مانده کل تا امروز", balance, FinancePalette.white, FinancePalette.goldDeep, "↗"))
+        add(homeSummaryCard("مانده کل تا امروز", balance, FinancePalette.primary, FinancePalette.white, "↗"))
 
         // نمایش مانده اشخاص در دو کارت هم‌سطح و با رنگ‌بندی ثابت
         val peopleTotals = db.peopleBalanceTotals()
@@ -753,8 +753,8 @@ class MainActivity : FragmentActivity() {
             setPadding(dp(18), dp(12), dp(18), dp(12))
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(bg)
-                cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), FinancePalette.goldBorder)
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), FinancePalette.border)
             }
             elevation = dp(3).toFloat()
         }
@@ -771,7 +771,7 @@ class MainActivity : FragmentActivity() {
             setTextColor(accent)
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(FinancePalette.goldSoft)
-                cornerRadius = dp(30).toFloat()
+                cornerRadius = dp(14).toFloat()
             }
         }, LinearLayout.LayoutParams(dp(58), dp(58)))
         return panel
