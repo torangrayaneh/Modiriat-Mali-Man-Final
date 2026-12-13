@@ -16,6 +16,30 @@ import java.util.Locale
 import java.io.File
 import java.io.FileOutputStream
 
+/** Shared visual palette. Keep UI colors centralized here. */
+internal object FinancePalette {
+    val primary = android.graphics.Color.rgb(10, 37, 64)       // #0A2540
+    val accent = android.graphics.Color.rgb(0, 179, 134)       // #00B386
+    val gold = android.graphics.Color.rgb(212, 168, 75)        // #D4A84B
+    val background = android.graphics.Color.rgb(245, 247, 250)// #F5F7FA
+    val surface = android.graphics.Color.WHITE
+    val border = android.graphics.Color.rgb(221, 227, 234)     // #DDE3EA
+    val secondary = android.graphics.Color.rgb(91, 107, 127)  // #5B6B7F
+    val mutedIcon = android.graphics.Color.rgb(138, 151, 168)// #8A97A8
+    val danger = android.graphics.Color.rgb(229, 72, 77)      // #E5484D
+    val white = android.graphics.Color.WHITE
+    val accentSoft = FinancePalette.accentSoft
+    val accentTint = 0x2200B386
+    val goldSoft = FinancePalette.goldSoft
+    val dangerSoft = FinancePalette.dangerSoft
+    val blueSoft = FinancePalette.blueSoft
+    val surfaceAlt = 0xFFF9FBFD.toInt()
+    val goldDeep = FinancePalette.goldDeep
+    val goldBorder = FinancePalette.goldBorder
+    val accentBorder = 0xFFC9E4D4.toInt()
+    val dangerBorder = 0xFFF0C7C2.toInt()
+}
+
 private fun latinDigits(value: String): String = value
     .replace(Regex("[۰-۹]")) { (it.value[0].code - '۰'.code).toString() }
     .replace(Regex("[٠-٩]")) { (it.value[0].code - '٠'.code).toString() }
@@ -219,19 +243,19 @@ class MainActivity : FragmentActivity() {
     private val backupRestoreRequestCode = 7316
     private lateinit var db: DB
     private lateinit var root: LinearLayout
-    private val green = 0xFF173F37.toInt()
-    private val red = 0xFFD66F66.toInt()
-    private val success = 0xFF21866F.toInt()
-    private val ink = 0xFF202923.toInt()
+    private val green = FinancePalette.accent
+    private val red = FinancePalette.danger
+    private val success = FinancePalette.accent
+    private val ink = FinancePalette.primary
     private var activeTab = 0
-    private val muted = 0xFF77796F.toInt()
+    private val muted = FinancePalette.secondary
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         db = DB(this)
-        window.statusBarColor = 0xFFF5F1E8.toInt()
-        window.navigationBarColor = 0xFFF5F1E8.toInt()
+        window.statusBarColor = FinancePalette.background
+        window.navigationBarColor = FinancePalette.background
         window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         AppSecurity.requireFingerprint(this) { showHome() }
     }
@@ -285,13 +309,13 @@ class MainActivity : FragmentActivity() {
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(0xFFF5F1E8.toInt())
+            setBackgroundColor(FinancePalette.background)
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(18), dp(18), dp(12))
-            setBackgroundColor(0xFFF7F5F0.toInt())
+            setBackgroundColor(FinancePalette.background)
         }
         val scroll = ScrollView(this).apply {
             addView(root)
@@ -313,36 +337,43 @@ class MainActivity : FragmentActivity() {
             Triple("⚙", "تنظیمات", 4)
         )
         return LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            layoutDirection = View.LAYOUT_DIRECTION_RTL
-            gravity = Gravity.CENTER
-            setPadding(dp(5), dp(5), dp(5), dp(5))
-            setBackgroundColor(0xFF173F37.toInt())
-            elevation = dp(12).toFloat()
-            items.forEach { (icon, label, index) ->
-                val selected = activeTab == index
-                addView(LinearLayout(this@MainActivity).apply {
-                    orientation = LinearLayout.VERTICAL
-                    gravity = Gravity.CENTER
-                    isClickable = true
-                    isFocusable = true
-                    setPadding(dp(3), dp(5), dp(3), dp(5))
-                    setOnClickListener { navigateTab(index) }
-                    addView(TextView(this@MainActivity).apply {
-                        text = icon
-                        textSize = if (selected) 23f else 20f
+            orientation = LinearLayout.VERTICAL
+            setBackgroundColor(FinancePalette.white)
+            addView(View(this@MainActivity).apply {
+                setBackgroundColor(FinancePalette.border)
+            }, LinearLayout.LayoutParams(-1, dp(1)))
+            addView(LinearLayout(this@MainActivity).apply {
+                orientation = LinearLayout.HORIZONTAL
+                layoutDirection = View.LAYOUT_DIRECTION_RTL
+                gravity = Gravity.CENTER
+                setPadding(dp(5), dp(2), dp(5), dp(2))
+                setBackgroundColor(FinancePalette.white)
+                items.forEach { (icon, label, index) ->
+                    val selected = activeTab == index
+                    addView(LinearLayout(this@MainActivity).apply {
+                        orientation = LinearLayout.VERTICAL
                         gravity = Gravity.CENTER
-                        setTextColor(if (selected) 0xFFF1C76B.toInt() else 0xFFCAD4CE.toInt())
-                    })
-                    addView(TextView(this@MainActivity).apply {
-                        text = label
-                        textSize = 10.5f
-                        gravity = Gravity.CENTER
-                        setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
-                        setTextColor(if (selected) 0xFFF1C76B.toInt() else 0xFFD5DDD7.toInt())
-                    })
-                }, LinearLayout.LayoutParams(0, -1, 1f))
-            }
+                        isClickable = true
+                        isFocusable = true
+                        minimumHeight = dp(44)
+                        setPadding(dp(3), dp(3), dp(3), dp(3))
+                        setOnClickListener { navigateTab(index) }
+                        addView(TextView(this@MainActivity).apply {
+                            text = icon
+                            textSize = if (selected) 23f else 21f
+                            gravity = Gravity.CENTER
+                            setTextColor(if (selected) FinancePalette.accent else FinancePalette.mutedIcon)
+                        })
+                        addView(TextView(this@MainActivity).apply {
+                            text = label
+                            textSize = 11f
+                            gravity = Gravity.CENTER
+                            setTypeface(null, if (selected) Typeface.BOLD else Typeface.NORMAL)
+                            setTextColor(if (selected) FinancePalette.accent else FinancePalette.mutedIcon)
+                        })
+                    }, LinearLayout.LayoutParams(0, -1, 1f))
+                }
+            }, LinearLayout.LayoutParams(-1, 0, 1f))
         }
     }
 
@@ -389,11 +420,11 @@ class MainActivity : FragmentActivity() {
         isAllCaps = false
         textSize = 15f
         minHeight = dp(50)
-        setTextColor(0xFFFFFFFF.toInt())
+        setTextColor(FinancePalette.white)
         val shape = android.graphics.drawable.GradientDrawable().apply {
             setColor(green)
             cornerRadius = dp(16).toFloat()
-            setStroke(dp(1), 0xFFB9954A.toInt())
+            setStroke(dp(1), FinancePalette.gold)
         }
         background = android.graphics.drawable.RippleDrawable(
             android.content.res.ColorStateList.valueOf(0x22FFFFFF),
@@ -411,7 +442,7 @@ class MainActivity : FragmentActivity() {
         gravity = Gravity.RIGHT
         setSingleLine(true)
         setPadding(dp(12), dp(7), dp(12), dp(7))
-        setBackgroundColor(0xFFFFFFFF.toInt())
+        setBackgroundColor(FinancePalette.white)
     }
 
 
@@ -558,12 +589,12 @@ class MainActivity : FragmentActivity() {
             setPadding(dp(16), dp(12), dp(16), dp(12))
             minimumHeight = dp(92)
             val shape = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFFEFC.toInt())
+                setColor(FinancePalette.surface)
                 cornerRadius = dp(21).toFloat()
-                setStroke(dp(1), 0xFFDCE6DF.toInt())
+                setStroke(dp(1), FinancePalette.border)
             }
             background = android.graphics.drawable.RippleDrawable(
-                android.content.res.ColorStateList.valueOf(0x160E5A46),
+                android.content.res.ColorStateList.valueOf(FinancePalette.accentTint),
                 shape,
                 null
             )
@@ -576,9 +607,9 @@ class MainActivity : FragmentActivity() {
             text = icon
             textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(0xFFB17A16.toInt())
+            setTextColor(FinancePalette.goldDeep)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFF7EBCF.toInt())
+                setColor(FinancePalette.goldSoft)
                 cornerRadius = dp(17).toFloat()
             }
         }, LinearLayout.LayoutParams(dp(54), dp(54)).apply { marginStart = dp(12) })
@@ -591,7 +622,7 @@ class MainActivity : FragmentActivity() {
         tile.addView(TextView(this).apply {
             text = "‹"
             textSize = 28f
-            setTextColor(0xFFB17A16.toInt())
+            setTextColor(FinancePalette.goldDeep)
             gravity = Gravity.CENTER
         }, LinearLayout.LayoutParams(dp(25), -1))
         return tile
@@ -622,7 +653,7 @@ class MainActivity : FragmentActivity() {
                 text = icon
                 textSize = 18f
                 gravity = Gravity.CENTER
-                setTextColor(0xFFFFFFFF.toInt())
+                setTextColor(FinancePalette.white)
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(accent)
                     cornerRadius = dp(13).toFloat()
@@ -659,8 +690,8 @@ class MainActivity : FragmentActivity() {
         val month = currentMonth()
         val income = db.total("income", month)
         val balance = db.total("income") - db.total("expense")
-        add(homeSummaryCard("واریزی‌های این ماه", income, 0xFFFDF7EA.toInt(), 0xFFB17A16.toInt(), "▣"))
-        add(homeSummaryCard("مانده کل تا امروز", balance, 0xFFFFFFFF.toInt(), 0xFFB17A16.toInt(), "↗"))
+        add(homeSummaryCard("واریزی‌های این ماه", income, FinancePalette.goldSoft, FinancePalette.goldDeep, "▣"))
+        add(homeSummaryCard("مانده کل تا امروز", balance, FinancePalette.white, FinancePalette.goldDeep, "↗"))
 
         // نمایش مانده اشخاص در دو کارت هم‌سطح و با رنگ‌بندی ثابت
         val peopleTotals = db.peopleBalanceTotals()
@@ -668,9 +699,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, 0xFFE5F4EF.toInt(), success),
+        peopleCards.addView(peopleSummaryCard("طلب ما از اشخاص", "طلبکارم", peopleTotals.second, FinancePalette.accentSoft, success),
             LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginEnd = dp(5) })
-        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, 0xFFFFEFED.toInt(), red),
+        peopleCards.addView(peopleSummaryCard("بدهی ما به اشخاص", "بدهکارم", peopleTotals.first, FinancePalette.dangerSoft, red),
             LinearLayout.LayoutParams(0, dp(104), 1f).apply { marginStart = dp(5) })
         add(peopleCards)
 
@@ -678,9 +709,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        quickActions.addView(quickActionTile("+", "ثبت واریزی", "افزودن درآمد", 0xFF16A38A.toInt(), 0xFFE5F4EF.toInt()) { showEntry("income") },
+        quickActions.addView(quickActionTile("+", "ثبت واریزی", "افزودن درآمد", FinancePalette.accent, FinancePalette.accentSoft) { showEntry("income") },
             LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginEnd = dp(5) })
-        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", 0xFFD66F66.toInt(), 0xFFFFEFED.toInt()) { showEntry("expense") },
+        quickActions.addView(quickActionTile("−", "ثبت هزینه", "افزودن مخارج", FinancePalette.danger, FinancePalette.dangerSoft) { showEntry("expense") },
             LinearLayout.LayoutParams(0, dp(76), 1f).apply { marginStart = dp(5) })
         add(quickActions)
 
@@ -697,9 +728,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.HORIZONTAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
         }
-        homeShortcuts.addView(quickActionTile("＋", "تراکنش‌ها", "مدیریت دریافت و هزینه", 0xFFAD7A25.toInt(), 0xFFFFF5DF.toInt()) { showCashFlowMenu() },
+        homeShortcuts.addView(quickActionTile("＋", "تراکنش‌ها", "مدیریت دریافت و هزینه", FinancePalette.goldDeep, FinancePalette.goldSoft) { showCashFlowMenu() },
             LinearLayout.LayoutParams(0, dp(70), 1f).apply { marginEnd = dp(5) })
-        homeShortcuts.addView(quickActionTile("♙", "حساب اشخاص", "طلب و بدهی", 0xFFAD7A25.toInt(), 0xFFFFF5DF.toInt()) {
+        homeShortcuts.addView(quickActionTile("♙", "حساب اشخاص", "طلب و بدهی", FinancePalette.goldDeep, FinancePalette.goldSoft) {
             activeTab = 2
             refreshHomeOnResume = true
             startActivity(android.content.Intent(this, PersonAccountsActivity::class.java))
@@ -722,7 +753,7 @@ class MainActivity : FragmentActivity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(bg)
                 cornerRadius = dp(22).toFloat()
-                setStroke(dp(1), 0xFFE8C98F.toInt())
+                setStroke(dp(1), FinancePalette.goldBorder)
             }
             elevation = dp(3).toFloat()
         }
@@ -738,7 +769,7 @@ class MainActivity : FragmentActivity() {
             gravity = Gravity.CENTER
             setTextColor(accent)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFAF0DC.toInt())
+                setColor(FinancePalette.goldSoft)
                 cornerRadius = dp(30).toFloat()
             }
         }, LinearLayout.LayoutParams(dp(58), dp(58)))
@@ -766,19 +797,19 @@ class MainActivity : FragmentActivity() {
         val limit = db.budget(month)
         add(text("بودجه ماهانه", 26f, true, green))
         add(text("برنامه‌ریزی هزینه‌ها و کنترل مخارج ماه جاری", 14f, false, muted))
-        add(card("درآمد این ماه", income, 0xFFE7F4EF.toInt(), success, green))
-        add(card("هزینه این ماه", spent, 0xFFFFEFED.toInt(), red, red))
+        add(card("درآمد این ماه", income, FinancePalette.accentSoft, success, green))
+        add(card("هزینه این ماه", spent, FinancePalette.dangerSoft, red, red))
         if (limit == null || limit <= 0L) {
             add(text("هنوز سقف هزینه‌ای برای این ماه تعیین نشده است.", 15f, false, muted))
         } else {
             val remaining = limit - spent
-            add(card("سقف بودجه ماه", limit, 0xFFFFF5DF.toInt(), 0xFFD99B26.toInt(), ink))
-            add(card(if (remaining >= 0) "مانده بودجه" else "بیشتر از بودجه", kotlin.math.abs(remaining), if (remaining >= 0) 0xFFE7F4EF.toInt() else 0xFFFFEFED.toInt(), if (remaining >= 0) success else red, ink))
+            add(card("سقف بودجه ماه", limit, FinancePalette.goldSoft, FinancePalette.gold, ink))
+            add(card(if (remaining >= 0) "مانده بودجه" else "بیشتر از بودجه", kotlin.math.abs(remaining), if (remaining >= 0) FinancePalette.accentSoft else FinancePalette.dangerSoft, if (remaining >= 0) success else red, ink))
             val progress = ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal).apply {
                 max = 100
                 progress = ((spent.toDouble() / limit.toDouble()) * 100).toInt().coerceIn(0, 100)
                 progressTintList = android.content.res.ColorStateList.valueOf(if (spent > limit) red else success)
-                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(0xFFE3EAE6.toInt())
+                progressBackgroundTintList = android.content.res.ColorStateList.valueOf(FinancePalette.border)
             }
             add(text("میزان مصرف بودجه: ${((spent.toDouble() / limit.toDouble()) * 100).toInt().coerceAtLeast(0)}٪", 14f, true, muted))
             add(progress, dp(12))
@@ -940,9 +971,9 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFFFFF.toInt())
+                setColor(FinancePalette.white)
                 cornerRadius = dp(18).toFloat()
-                setStroke(dp(1), 0xFFD8C9A8.toInt())
+                setStroke(dp(1), FinancePalette.goldBorder)
             }
         }
         panel.addView(text("توسعه‌دهنده و پشتیبان", 14f, false, muted))
@@ -983,7 +1014,7 @@ class MainActivity : FragmentActivity() {
             background = android.graphics.drawable.GradientDrawable().apply {
                 setColor(bg)
                 cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), 0xFFE0E8E4.toInt())
+                setStroke(dp(1), FinancePalette.border)
             }
         }
         box.addView(text(label, 14f, true, labelColor))
@@ -1019,9 +1050,9 @@ class MainActivity : FragmentActivity() {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12), dp(10), dp(12), dp(10))
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(0xFFFFFFFF.toInt())
+                        setColor(FinancePalette.white)
                         cornerRadius = dp(14).toFloat()
-                        setStroke(dp(1), 0xFFE0E8E4.toInt())
+                        setStroke(dp(1), FinancePalette.border)
                     }
                 }
                 panel.addView(text(row.second, 16f, true))
@@ -1171,12 +1202,12 @@ class MainActivity : FragmentActivity() {
         val monthExpense = db.total("expense", month)
         val allIncome = db.total("income")
         val allExpense = db.total("expense")
-        add(card("واریزی این ماه", monthIncome, 0xFFE5F4EC.toInt()))
-        add(card("هزینه این ماه", monthExpense, 0xFFFBE9E7.toInt()))
-        add(card("مانده این ماه", monthIncome - monthExpense, 0xFFE8EEF9.toInt()))
-        add(card("مجموع کل واریزی‌ها", allIncome, 0xFFE5F4EC.toInt()))
-        add(card("مجموع کل هزینه‌ها", allExpense, 0xFFFBE9E7.toInt()))
-        add(card("مانده کل", allIncome - allExpense, 0xFFE8EEF9.toInt()))
+        add(card("واریزی این ماه", monthIncome, FinancePalette.accentSoft))
+        add(card("هزینه این ماه", monthExpense, FinancePalette.dangerSoft))
+        add(card("مانده این ماه", monthIncome - monthExpense, FinancePalette.blueSoft))
+        add(card("مجموع کل واریزی‌ها", allIncome, FinancePalette.accentSoft))
+        add(card("مجموع کل هزینه‌ها", allExpense, FinancePalette.dangerSoft))
+        add(card("مانده کل", allIncome - allExpense, FinancePalette.blueSoft))
         add(text("آخرین گردش مالی", 19f, true))
         val c = db.readableDatabase.rawQuery(
             "SELECT kind,title,amount,day,note FROM entries ORDER BY day DESC,id DESC LIMIT 50", null
