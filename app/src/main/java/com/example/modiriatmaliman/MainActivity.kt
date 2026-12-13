@@ -28,17 +28,17 @@ internal object FinancePalette {
     val mutedIcon = android.graphics.Color.rgb(138, 151, 168)// #8A97A8
     val danger = android.graphics.Color.rgb(229, 72, 77)      // #E5484D
     val white = android.graphics.Color.WHITE
-    val accentSoft = FinancePalette.accentSoft
-    val accentTint = FinancePalette.accentTint
-    val rippleWhite = FinancePalette.rippleWhite
-    val goldSoft = FinancePalette.goldSoft
-    val dangerSoft = FinancePalette.dangerSoft
-    val blueSoft = FinancePalette.blueSoft
-    val surfaceAlt = FinancePalette.surfaceAlt.toInt()
-    val goldDeep = FinancePalette.goldDeep
-    val goldBorder = FinancePalette.goldBorder
-    val accentBorder = FinancePalette.accentBorder.toInt()
-    val dangerBorder = FinancePalette.dangerBorder.toInt()
+    val accentSoft = 0xFFE5F4EF.toInt()
+    val accentTint = 0x2200B386
+    val rippleWhite = 0x22FFFFFF
+    val goldSoft = 0xFFFFF5DF.toInt()
+    val dangerSoft = 0xFFFFEFED.toInt()
+    val blueSoft = 0xFFE8EEF9.toInt()
+    val surfaceAlt = 0xFFF9FBFD.toInt()
+    val goldDeep = 0xFFAD7A25.toInt()
+    val goldBorder = 0xFFE8C98F.toInt()
+    val accentBorder = 0xFFC9E4D4.toInt()
+    val dangerBorder = 0xFFF0C7C2.toInt()
 }
 
 private fun latinDigits(value: String): String = value
