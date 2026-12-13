@@ -88,7 +88,7 @@ class PersonAccountsActivity:Activity(){
     cornerRadius=dp(16).toFloat()
     setStroke(dp(1),if(secondary)FinancePalette.accentBorder else FinancePalette.gold)
    }
-   background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF),shape,null)
+   background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(FinancePalette.rippleWhite),shape,null)
    setOnClickListener{f()}
   })
  }
