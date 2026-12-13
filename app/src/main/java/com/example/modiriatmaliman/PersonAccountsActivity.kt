@@ -379,7 +379,7 @@ class PersonAccountsActivity:Activity(){
  private fun today():String{
   val c=java.util.Calendar.getInstance();val gy=c.get(1);val gm=c.get(2)+1;val gd=c.get(5);val gdays=intArrayOf(0,31,59,90,120,151,181,212,243,273,304,334);val gy2=if(gm>2)gy+1 else gy
   var days=355666+365*gy+(gy2+3)/4-(gy2+99)/100+(gy2+399)/400+gd+gdays[gm-1];var jy=-1595+33*(days/12053);days%=12053;jy+=4*(days/1461);days%=1461
-  if(days>365){jy+=(days-1)/365;days=(daysFinancePalette.white)%365};val jm=if(days<186)1+days/31 else 7+(days-186)/30;val jd=1+if(days<186)days%31 else (daysFinancePalette.white86)%30
+  if(days>365){jy+=(days-1)/365;days=(days-1)%365};val jm=if(days<186)1+days/31 else 7+(days-186)/30;val jd=1+if(days<186)days%31 else (days-186)%30
   return "%04d-%02d-%02d".format(Locale.US,jy,jm,jd)
  }
  private fun toast(s:String){Toast.makeText(this,s,Toast.LENGTH_LONG).show()}
