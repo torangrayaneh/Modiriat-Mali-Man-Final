@@ -803,7 +803,15 @@ class MainActivity : FragmentActivity() {
             isClickable = true
             isFocusable = true
             contentDescription = "ثبت سریع تراکنش"
-            setOnClickListener { showEntry("income") }
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("ثبت تراکنش جدید")
+                    .setItems(arrayOf("ثبت واریزی", "ثبت هزینه")) { _, which ->
+                        showEntry(if (which == 0) "income" else "expense")
+                    }
+                    .setNegativeButton("انصراف", null)
+                    .show()
+            }
         }
         root.addView(quickAdd, LinearLayout.LayoutParams(dp(58), dp(58)).apply {
             gravity = Gravity.CENTER_HORIZONTAL
