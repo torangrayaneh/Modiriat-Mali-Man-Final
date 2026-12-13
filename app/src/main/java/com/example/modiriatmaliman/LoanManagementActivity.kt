@@ -207,7 +207,7 @@ class LoanManagementActivity : FragmentActivity() {
                 val amount=number(principal);val n=number(count);val each=number(installment)
                 val due=firstDue.text.toString().trim().replace('/','-')
                 val validDue=due.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))
-                if(lender.text.toString().isBlank()||amount==null||amount<=0||n==null||n !in 1..600||each==null||each<=0||!validDue) {
+                if(lender.text.toString().isBlank()||amount==null||amount<=0||n==null||n !in 1L..600L||each==null||each<=0||!validDue) {
                     Toast.makeText(this,"اطلاعات وام یا تاریخ سررسید معتبر نیست",Toast.LENGTH_LONG).show()
                     return@setPositiveButton
                 }
