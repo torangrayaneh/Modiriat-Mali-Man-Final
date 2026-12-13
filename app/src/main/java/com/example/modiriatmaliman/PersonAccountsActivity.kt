@@ -20,12 +20,12 @@ private fun paMoney(v:Long)=NumberFormat.getInstance(Locale("fa","IR")).format(v
 class PersonAccountsActivity:Activity(){
  private lateinit var db:SQLiteDatabase
  private lateinit var root:LinearLayout
- private val green=0xFF173F37.toInt()
- private val red=0xFFD66F66.toInt()
- private val success=0xFF21866F.toInt()
- private val ink=0xFF202923.toInt()
- private val muted=0xFF77796F.toInt()
- private val bg=0xFFF5F1E8.toInt()
+ private val green=FinancePalette.accent
+ private val red=FinancePalette.danger
+ private val success=FinancePalette.accent
+ private val ink=FinancePalette.primary
+ private val muted=FinancePalette.secondary
+ private val bg=FinancePalette.background
  private val pageHistory=ArrayDeque<()->Unit>()
  private var currentPage:(()->Unit)?=null
  private var restoringPage=false
@@ -74,7 +74,7 @@ class PersonAccountsActivity:Activity(){
   txt(title,25f,true,green)
   if(subtitle.isNotBlank())txt(subtitle,13f,false,muted)
  }
- private fun add(v:View){root.addView(v,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(9)})}
+ private fun add(v:View){root.addView(v,LinearLayout.LayoutParams(FinancePalette.white,-2).apply{bottomMargin=dp(9)})}
  private fun txt(s:String,size:Float=15f,bold:Boolean=false,color:Int=ink){
   add(TextView(this).apply{text=s;textSize=size;setTextColor(color);gravity=Gravity.RIGHT;if(bold)setTypeface(null,1);setPadding(0,dp(5),0,dp(5))})
  }
@@ -82,23 +82,23 @@ class PersonAccountsActivity:Activity(){
   add(Button(this).apply{
    text=s;isAllCaps=false;isEnabled=true;isClickable=true;minHeight=dp(50);minWidth=dp(44)
    textSize=14f;setPadding(dp(16),dp(8),dp(16),dp(8))
-   setTextColor(if(secondary)0xFF315C4E.toInt() else -1)
+   setTextColor(if(secondary)FinancePalette.primary else FinancePalette.white)
    val shape=android.graphics.drawable.GradientDrawable().apply{
-    setColor(if(secondary)0xFFEAF2ED.toInt() else green)
+    setColor(if(secondary)FinancePalette.accentSoft else green)
     cornerRadius=dp(16).toFloat()
-    setStroke(dp(1),if(secondary)0xFFD2E2D8.toInt() else 0xFFB9A16A.toInt())
+    setStroke(dp(1),if(secondary)FinancePalette.accentBorder else FinancePalette.gold)
    }
    background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x22FFFFFF),shape,null)
    setOnClickListener{f()}
   })
  }
- private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFE1D7C4.toInt())}}
+ private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
  private fun card(title:String,detail:String,action:()->Unit){
-  val box=LinearLayout(this).apply{orientation=1;setPadding(dp(17),dp(14),dp(17),dp(14));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(18).toFloat();setStroke(dp(1),0xFFE6D9BB.toInt())};isClickable=true;isFocusable=true;setOnClickListener{action()}}
+  val box=LinearLayout(this).apply{orientation=1;setPadding(dp(17),dp(14),dp(17),dp(14));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(18).toFloat();setStroke(dp(1),FinancePalette.goldBorder)};isClickable=true;isFocusable=true;setOnClickListener{action()}}
   val detailColor=when{detail.contains("بدهکارم")||detail.contains("بدهی ما به اشخاص")->red;detail.contains("طلبکارم")||detail.contains("طلب ما از اشخاص")->success;else->green}
-  val detailBg=when{detailColor==red->0xFFFFEFED.toInt();detailColor==success->0xFFE8F5EE.toInt();else->-1}
-  val cardShape=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==-1)-1 else detailBg);cornerRadius=dp(19).toFloat();setStroke(dp(1),if(detailColor==red)0xFFF0C7C2.toInt() else if(detailColor==success)0xFFC9E4D4.toInt() else 0xFFDCE6DF.toInt())}
-  box.background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(0x160E5A46),cardShape,null)
+  val detailBg=when{detailColor==red->FinancePalette.dangerSoft;detailColor==success->FinancePalette.accentSoft;else->FinancePalette.white}
+  val cardShape=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==FinancePalette.white)FinancePalette.white else detailBg);cornerRadius=dp(19).toFloat();setStroke(dp(1),if(detailColor==red)FinancePalette.dangerBorder else if(detailColor==success)FinancePalette.accentBorder else FinancePalette.border)}
+  box.background=android.graphics.drawable.RippleDrawable(android.content.res.ColorStateList.valueOf(FinancePalette.accentTint),cardShape,null)
   box.addView(TextView(this).apply{text=title;textSize=17f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1)})
   box.addView(TextView(this).apply{text=detail;textSize=14f;setTextColor(detailColor);gravity=Gravity.RIGHT;setTypeface(null,1);fontFeatureSettings="\"tnum\""})
   add(box)
@@ -132,17 +132,17 @@ class PersonAccountsActivity:Activity(){
    val cur=db.rawQuery("SELECT id,name,phone FROM people WHERE name LIKE ? ORDER BY name",arrayOf("%$filter%"))
    if(!cur.moveToFirst())list.addView(TextView(this).apply{text=if(filter.isBlank())"هنوز شخصی ثبت نشده است." else "موردی پیدا نشد.";textSize=14f;setTextColor(muted);gravity=Gravity.RIGHT})
    else do{val id=cur.getLong(0);val name=cur.getString(1);val phone=cur.getString(2).orEmpty();val b=bal(id)
-    val box=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFE2E9E4.toInt())}}
+    val box=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
     box.addView(TextView(this).apply{text=name;textSize=18f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1);setOnClickListener{showPerson(id)}})
     box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b>0L)red else if(b<0L)success else muted);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
-    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(-1);background=android.graphics.drawable.GradientDrawable().apply{setColor(green);cornerRadius=dp(13).toFloat()};setOnClickListener{showPerson(id,"received")}}
-    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(green);background=android.graphics.drawable.GradientDrawable().apply{setColor(0xFFE8F3ED.toInt());cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFC9DED1.toInt())};setOnClickListener{showPerson(id,"paid")}}
+    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(FinancePalette.white);background=android.graphics.drawable.GradientDrawable().apply{setColor(green);cornerRadius=dp(13).toFloat()};setOnClickListener{showPerson(id,"received")}}
+    val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(green);background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.accentSoft);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.accentBorder)};setOnClickListener{showPerson(id,"paid")}}
     actions.addView(receive,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginEnd=dp(5)})
     actions.addView(pay,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginStart=dp(5)})
     box.addView(actions)
     box.setOnClickListener{showPerson(id)}
-    list.addView(box,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(8)})
+    list.addView(box,LinearLayout.LayoutParams(FinancePalette.white,-2).apply{bottomMargin=dp(8)})
    }while(cur.moveToNext())
    cur.close()
   }
@@ -203,7 +203,7 @@ class PersonAccountsActivity:Activity(){
     val normalized="%04d-%02d-%02d".format(Locale.US,parts[0].toInt(),parts[1].toInt(),parts[2].toInt())
     val kind=if(type.selectedItemPosition==0)"received" else "paid"
     val v=ContentValues().apply{put("person_id",id);put("kind",kind);put("amount",value);put("day",normalized);put("note",memo.text.toString().trim())}
-    if(db.insert("person_transactions",null,v)==-1L)toast("ثبت عملیات انجام نشد")
+    if(db.insert("person_transactions",null,v)==FinancePalette.whiteL)toast("ثبت عملیات انجام نشد")
     else{toast("عملیات ثبت شد");showPerson(id)}
    }
   }
@@ -218,12 +218,12 @@ class PersonAccountsActivity:Activity(){
   if(!c.moveToFirst())txt("هنوز دریافتی یا پرداختی ثبت نشده است.",13f,false,muted)
   else do{
    val txId=c.getLong(0);val kind=c.getString(1);val amountValue=c.getLong(2);val dayValue=c.getString(3);val detail=c.getString(4).orEmpty()
-   val panel=LinearLayout(this).apply{orientation=1;setPadding(dp(13),dp(10),dp(13),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFE2E9E4.toInt())}}
+   val panel=LinearLayout(this).apply{orientation=1;setPadding(dp(13),dp(10),dp(13),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
    panel.addView(TextView(this).apply{text=(if(kind=="received")"دریافت از شخص • بدهی ما" else "پرداخت به شخص • طلب ما")+"  |  "+paMoney(amountValue)+" تومان";textSize=15f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1)})
    panel.addView(TextView(this).apply{text=dayValue+(if(detail.isNotBlank())" • "+detail else "");textSize=12f;setTextColor(muted);gravity=Gravity.RIGHT})
    val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
    val edit=Button(this).apply{text="✎ اصلاح";isAllCaps=false;setOnClickListener{editTransaction(txId,id,name)}}
-   val delete=Button(this).apply{text="حذف";isAllCaps=false;setTextColor(0xFFD66F66.toInt());setOnClickListener{
+   val delete=Button(this).apply{text="حذف";isAllCaps=false;setTextColor(FinancePalette.danger);setOnClickListener{
     AlertDialog.Builder(this@PersonAccountsActivity).setTitle("حذف عملیات")
      .setMessage("این تراکنش حذف شود؟ مانده حساب بلافاصله دوباره محاسبه می‌شود.")
      .setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->
@@ -378,8 +378,8 @@ class PersonAccountsActivity:Activity(){
  }
  private fun today():String{
   val c=java.util.Calendar.getInstance();val gy=c.get(1);val gm=c.get(2)+1;val gd=c.get(5);val gdays=intArrayOf(0,31,59,90,120,151,181,212,243,273,304,334);val gy2=if(gm>2)gy+1 else gy
-  var days=355666+365*gy+(gy2+3)/4-(gy2+99)/100+(gy2+399)/400+gd+gdays[gm-1];var jy=-1595+33*(days/12053);days%=12053;jy+=4*(days/1461);days%=1461
-  if(days>365){jy+=(days-1)/365;days=(days-1)%365};val jm=if(days<186)1+days/31 else 7+(days-186)/30;val jd=1+if(days<186)days%31 else (days-186)%30
+  var days=355666+365*gy+(gy2+3)/4-(gy2+99)/100+(gy2+399)/400+gd+gdays[gmFinancePalette.white];var jy=FinancePalette.white595+33*(days/12053);days%=12053;jy+=4*(days/1461);days%=1461
+  if(days>365){jy+=(daysFinancePalette.white)/365;days=(daysFinancePalette.white)%365};val jm=if(days<186)1+days/31 else 7+(daysFinancePalette.white86)/30;val jd=1+if(days<186)days%31 else (daysFinancePalette.white86)%30
   return "%04d-%02d-%02d".format(Locale.US,jy,jm,jd)
  }
  private fun toast(s:String){Toast.makeText(this,s,Toast.LENGTH_LONG).show()}
