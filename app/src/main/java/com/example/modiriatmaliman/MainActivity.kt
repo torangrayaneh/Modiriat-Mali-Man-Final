@@ -16,29 +16,29 @@ import java.util.Locale
 import java.io.File
 import java.io.FileOutputStream
 
-/** Shared visual palette. Keep UI colors centralized here. */
+/** Shared visual palette: calm ivory surfaces, forest/emerald actions and restrained champagne accents. */
 internal object FinancePalette {
-    val primary = android.graphics.Color.rgb(10, 37, 64)       // #0A2540
-    val accent = android.graphics.Color.rgb(0, 179, 134)       // #00B386
-    val gold = android.graphics.Color.rgb(212, 168, 75)        // #D4A84B
-    val background = android.graphics.Color.rgb(245, 247, 250)// #F5F7FA
+    val primary = android.graphics.Color.rgb(27, 59, 48)       // #1B3B30
+    val accent = android.graphics.Color.rgb(22, 126, 91)       // #167E5B
+    val gold = android.graphics.Color.rgb(194, 157, 91)        // #C29D5B
+    val background = android.graphics.Color.rgb(246, 248, 244)// #F6F8F4
     val surface = android.graphics.Color.WHITE
-    val border = android.graphics.Color.rgb(221, 227, 234)     // #DDE3EA
-    val secondary = android.graphics.Color.rgb(91, 107, 127)  // #5B6B7F
-    val mutedIcon = android.graphics.Color.rgb(138, 151, 168)// #8A97A8
-    val danger = android.graphics.Color.rgb(229, 72, 77)      // #E5484D
+    val border = android.graphics.Color.rgb(222, 231, 222)     // #DEE7DE
+    val secondary = android.graphics.Color.rgb(91, 110, 100)  // #5B6E64
+    val mutedIcon = android.graphics.Color.rgb(143, 158, 147)// #8F9E93
+    val danger = android.graphics.Color.rgb(194, 82, 78)      // #C2524E
     val white = android.graphics.Color.WHITE
-    val accentSoft = 0xFFE5F4EF.toInt()
-    val accentTint = 0x2200B386
+    val accentSoft = 0xFFE7F3EB.toInt()
+    val accentTint = 0x22167E5B
     val rippleWhite = 0x22FFFFFF
-    val goldSoft = 0xFFFFF5DF.toInt()
-    val dangerSoft = 0xFFFFEFED.toInt()
-    val blueSoft = 0xFFE8EEF9.toInt()
-    val surfaceAlt = 0xFFF9FBFD.toInt()
-    val goldDeep = 0xFFAD7A25.toInt()
-    val goldBorder = 0xFFE8C98F.toInt()
-    val accentBorder = 0xFFC9E4D4.toInt()
-    val dangerBorder = 0xFFF0C7C2.toInt()
+    val goldSoft = 0xFFF8F1E3.toInt()
+    val dangerSoft = 0xFFFAECEA.toInt()
+    val blueSoft = 0xFFEEF2EF.toInt()
+    val surfaceAlt = 0xFFF0F4EF.toInt()
+    val goldDeep = 0xFF98743B.toInt()
+    val goldBorder = 0xFFE8E0D1.toInt()
+    val accentBorder = 0xFFCFE2D3.toInt()
+    val dangerBorder = 0xFFEBCFCB.toInt()
 }
 
 private fun latinDigits(value: String): String = value
