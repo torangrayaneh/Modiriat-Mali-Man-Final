@@ -3,14 +3,13 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path android:fillColor="#0F5C4E" android:pathData="M0,0h108v108h-108z"/>
-    <path android:fillColor="#0A453C" android:pathData="M8,8h92v92h-92z"/>
-    <path android:fillColor="#D99B26" android:pathData="M19,35L64,15Q72,11 78,19L84,29L33,43Z"/>
-    <path android:fillColor="#F1C96F" android:pathData="M24,34h57Q91,34 91,44v38Q91,91 81,91H27Q17,91 17,81V44Q17,34 27,34Z"/>
-    <path android:fillColor="#D99B26" android:pathData="M17,49h74v9H17z"/>
-    <path android:fillColor="#0F5C4E" android:pathData="M73,55h18v21Q91,81 83,81h-10z"/>
-    <path android:fillColor="#F7D98F" android:pathData="M78,61h9v9h-9z"/>
-    <path android:fillColor="#0F5C4E" android:pathData="M31,75h8v9h-8zM45,67h8v17h-8zM59,59h8v25h-8z"/>
-    <path android:strokeColor="#0F5C4E" android:strokeWidth="4" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M29,67L46,56L58,59L77,39"/>
-    <path android:fillColor="#0F5C4E" android:pathData="M68,38l15,-4 -4,15z"/>
+    <path android:fillColor="#102E29" android:pathData="M0,0h108v108h-108z"/>
+    <path android:fillColor="#173F37" android:pathData="M8,8h92v92h-92z"/>
+    <path android:fillColor="#C99A3B" android:pathData="M54,13L88,32L88,76L54,95L20,76L20,32Z"/>
+    <path android:fillColor="#F8E7BD" android:pathData="M54,19L82,35L82,73L54,89L26,73L26,35Z"/>
+    <path android:fillColor="#173F37" android:pathData="M34,38Q34,32 40,32H68Q74,32 74,38V69Q74,75 68,75H40Q34,75 34,69Z"/>
+    <path android:fillColor="#C99A3B" android:pathData="M34,43H74V49H34Z"/>
+    <path android:fillColor="#F8E7BD" android:pathData="M44,55H50V68H44ZM54,51H60V68H54ZM64,46H70V68H64Z"/>
+    <path android:strokeColor="#F8E7BD" android:strokeWidth="3" android:strokeLineCap="round" android:strokeLineJoin="round" android:fillColor="#00000000" android:pathData="M38,56L49,50L58,53L70,40"/>
+    <path android:fillColor="#F8E7BD" android:pathData="M63,39L74,36L71,47Z"/>
 </vector>
