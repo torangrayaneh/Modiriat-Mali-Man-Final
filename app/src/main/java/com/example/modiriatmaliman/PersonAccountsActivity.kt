@@ -20,12 +20,12 @@ private fun paMoney(v:Long)=NumberFormat.getInstance(Locale("fa","IR")).format(v
 class PersonAccountsActivity:Activity(){
  private lateinit var db:SQLiteDatabase
  private lateinit var root:LinearLayout
- private val green=0xFF0F5C4E.toInt()
+ private val green=0xFF173F37.toInt()
  private val red=0xFFD66F66.toInt()
- private val success=0xFF16A38A.toInt()
- private val ink=0xFF141E1C.toInt()
- private val muted=0xFF647470.toInt()
- private val bg=0xFFF7F9F8.toInt()
+ private val success=0xFF21866F.toInt()
+ private val ink=0xFF202923.toInt()
+ private val muted=0xFF77796F.toInt()
+ private val bg=0xFFF5F1E8.toInt()
  private val pageHistory=ArrayDeque<()->Unit>()
  private var currentPage:(()->Unit)?=null
  private var restoringPage=false
@@ -69,7 +69,7 @@ class PersonAccountsActivity:Activity(){
   return super.dispatchTouchEvent(event)
  }
  private fun page(title:String,subtitle:String=""){
-  root=LinearLayout(this).apply{orientation=1;layoutDirection=View.LAYOUT_DIRECTION_RTL;setPadding(dp(18),dp(16),dp(18),dp(18));setBackgroundColor(bg)}
+  root=LinearLayout(this).apply{orientation=1;layoutDirection=View.LAYOUT_DIRECTION_RTL;setPadding(dp(20),dp(18),dp(20),dp(20));setBackgroundColor(bg)}
   val sc=ScrollView(this);sc.isFillViewport=true;sc.addView(root);setContentView(sc)
   txt(title,25f,true,green)
   if(subtitle.isNotBlank())txt(subtitle,13f,false,muted)
@@ -79,14 +79,14 @@ class PersonAccountsActivity:Activity(){
   add(TextView(this).apply{text=s;textSize=size;setTextColor(color);gravity=Gravity.RIGHT;if(bold)setTypeface(null,1);setPadding(0,dp(5),0,dp(5))})
  }
  private fun btn(s:String,secondary:Boolean=false,f:()->Unit){
-  add(Button(this).apply{text=s;isAllCaps=false;isEnabled=true;isClickable=true;minHeight=dp(48);setTextColor(if(secondary)green else -1);backgroundTintList=android.content.res.ColorStateList.valueOf(if(secondary)0xFFE2F1EC.toInt() else green);setOnClickListener{f()}})
+  add(Button(this).apply{text=s;isAllCaps=false;isEnabled=true;isClickable=true;minHeight=dp(48);setTextColor(if(secondary)0xFF72551F.toInt() else -1);backgroundTintList=android.content.res.ColorStateList.valueOf(if(secondary)0xFFF3E7CC.toInt() else green);setOnClickListener{f()}})
  }
- private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(10).toFloat();setStroke(dp(1),0xFFDCE5DF.toInt())}}
+ private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(13).toFloat();setStroke(dp(1),0xFFE1D7C4.toInt())}}
  private fun card(title:String,detail:String,action:()->Unit){
-  val box=LinearLayout(this).apply{orientation=1;setPadding(dp(15),dp(12),dp(15),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(14).toFloat();setStroke(dp(1),0xFFE2E9E4.toInt())};isClickable=true;isFocusable=true;setOnClickListener{action()}}
+  val box=LinearLayout(this).apply{orientation=1;setPadding(dp(17),dp(14),dp(17),dp(14));background=android.graphics.drawable.GradientDrawable().apply{setColor(-1);cornerRadius=dp(18).toFloat();setStroke(dp(1),0xFFE6D9BB.toInt())};isClickable=true;isFocusable=true;setOnClickListener{action()}}
   val detailColor=when{detail.contains("بدهکارم")||detail.contains("بدهی ما به اشخاص")->red;detail.contains("طلبکارم")||detail.contains("طلب ما از اشخاص")->success;else->green}
   val detailBg=when{detailColor==red->0xFFFFEFED.toInt();detailColor==success->0xFFE8F5EE.toInt();else->-1}
-  box.background=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==-1)-1 else detailBg);cornerRadius=dp(16).toFloat();setStroke(dp(1),if(detailColor==red)0xFFF0C7C2.toInt() else if(detailColor==success)0xFFC9E4D4.toInt() else 0xFFE2D8C4.toInt())}
+  box.background=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==-1)-1 else detailBg);cornerRadius=dp(19).toFloat();setStroke(dp(1),if(detailColor==red)0xFFF0C7C2.toInt() else if(detailColor==success)0xFFC9E4D4.toInt() else 0xFFE6D9BB.toInt())}
   box.addView(TextView(this).apply{text=title;textSize=17f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1)})
   box.addView(TextView(this).apply{text=detail;textSize=14f;setTextColor(detailColor);gravity=Gravity.RIGHT;setTypeface(null,1)})
   add(box)
