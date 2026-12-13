@@ -9,6 +9,10 @@ import android.widget.*
 import androidx.fragment.app.FragmentActivity
 import java.util.Locale
 
+private fun loanPersianDigits(value: String): String = value.map { ch ->
+    if (ch in '0'..'9') ('۰'.code + (ch.code - '0'.code)).toChar() else ch
+}.joinToString("")
+
 internal data class LoanSummary(val remainingAmount: Long, val remainingInstallments: Int)
 internal data class LoanItem(
     val id: Long, val lender: String, val principal: Long, val count: Int,
@@ -170,7 +174,7 @@ class LoanManagementActivity : FragmentActivity() {
         }
         summaryCard.addView(label("مانده کل وام‌ها",13f,false,muted))
         summaryCard.addView(label(DB.fmt(summary.remainingAmount)+" تومان",25f,true,FinancePalette.danger))
-        summaryCard.addView(label("تعداد اقساط باقی‌مانده: "+persianDigits(summary.remainingInstallments.toString()),14f,true))
+        summaryCard.addView(label("تعداد اقساط باقی‌مانده: "+loanPersianDigits(summary.remainingInstallments.toString()),14f,true))
         root.addView(summaryCard,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(12)})
         root.addView(button("＋ ثبت وام جدید"){newLoan()})
         root.addView(label("فهرست وام‌ها",18f,true).apply{setPadding(0,dp(18),0,dp(8))})
@@ -183,8 +187,8 @@ class LoanManagementActivity : FragmentActivity() {
             }
             card.addView(label(loan.lender,17f,true))
             card.addView(label("مبلغ وام: "+DB.fmt(loan.principal)+" تومان",13f,false,muted))
-            card.addView(label("قسط: "+DB.fmt(loan.installmentAmount)+" تومان  •  "+persianDigits(loan.count.toString())+" قسط",13f,false,muted))
-            card.addView(label("پرداخت‌شده: "+persianDigits(loan.paidCount.toString())+"  |  باقی‌مانده: "+persianDigits(loan.remainingCount.toString()),14f,true))
+            card.addView(label("قسط: "+DB.fmt(loan.installmentAmount)+" تومان  •  "+loanPersianDigits(loan.count.toString())+" قسط",13f,false,muted))
+            card.addView(label("پرداخت‌شده: "+loanPersianDigits(loan.paidCount.toString())+"  |  باقی‌مانده: "+loanPersianDigits(loan.remainingCount.toString()),14f,true))
             card.addView(label("مانده بازپرداخت: "+DB.fmt(loan.remainingAmount)+" تومان",16f,true,FinancePalette.danger))
             card.addView(button("مشاهده و ثبت پرداخت اقساط"){showInstallments(loan)})
             card.addView(button("حذف وام"){AlertDialog.Builder(this).setTitle("حذف وام").setMessage("این وام و سوابق اقساط آن حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->LoanStore.delete(this,loan.id);render()}.show()})
@@ -223,8 +227,8 @@ class LoanManagementActivity : FragmentActivity() {
         rows.forEach { row ->
             val id=row[0] as Long;val number=row[1] as Int;val amount=row[2] as Long;val due=row[3] as String;val paid=row[4] as Boolean;val paidDay=row[5] as String
             val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(8),dp(10),dp(8));background=android.graphics.drawable.GradientDrawable().apply{setColor(if(paid)FinancePalette.dangerSoft else FinancePalette.white);cornerRadius=dp(12).toFloat();setStroke(dp(1),if(paid)FinancePalette.dangerBorder else FinancePalette.border)}}
-            panel.addView(label("قسط "+persianDigits(number.toString())+" • "+DB.fmt(amount)+" تومان",14f,true,if(paid)FinancePalette.danger else ink))
-            panel.addView(label("سررسید: "+persianDigits(due)+(if(paid)" • پرداخت شد"+(if(paidDay.isNotBlank())" در "+persianDigits(paidDay) else "") else " • پرداخت نشده"),12f,false,if(paid)FinancePalette.danger else muted))
+            panel.addView(label("قسط "+loanPersianDigits(number.toString())+" • "+DB.fmt(amount)+" تومان",14f,true,if(paid)FinancePalette.danger else ink))
+            panel.addView(label("سررسید: "+loanPersianDigits(due)+(if(paid)" • پرداخت شد"+(if(paidDay.isNotBlank())" در "+loanPersianDigits(paidDay) else "") else " • پرداخت نشده"),12f,false,if(paid)FinancePalette.danger else muted))
             panel.addView(button(if(paid)"لغو ثبت پرداخت" else "ثبت پرداخت قسط"){LoanStore.markPaid(this,id,!paid);showInstallments(loan)})
             content.addView(panel,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})
         }
