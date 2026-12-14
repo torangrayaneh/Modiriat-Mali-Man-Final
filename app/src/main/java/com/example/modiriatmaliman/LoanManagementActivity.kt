@@ -26,7 +26,10 @@ internal object LoanStore {
         file.parentFile?.mkdirs()
         val db = SQLiteDatabase.openDatabase(file.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.CREATE_IF_NECESSARY)
         db.execSQL("CREATE TABLE IF NOT EXISTS loans(id INTEGER PRIMARY KEY AUTOINCREMENT,lender TEXT NOT NULL,principal INTEGER NOT NULL,installment_count INTEGER NOT NULL,installment_amount INTEGER NOT NULL,first_due TEXT NOT NULL,note TEXT)")
-        db.execSQL("CREATE TABLE IF NOT EXISTS loan_installments(id INTEGER PRIMARY KEY AUTOINCREMENT,loan_id INTEGER NOT NULL,number INTEGER NOT NULL,amount INTEGER NOT NULL,due_day TEXT NOT NULL,paid INTEGER NOT NULL DEFAULT 0,paid_day TEXT,FOREIGN KEY(loan_id) REFERENCES loans(id) ON DELETE CASCADE)")
+        db.execSQL("CREATE TABLE IF NOT EXISTS loan_installments(id INTEGER PRIMARY KEY AUTOINCREMENT,loan_id INTEGER NOT NULL,number INTEGER NOT NULL,amount INTEGER NOT NULL,due_day TEXT NOT NULL,paid INTEGER NOT NULL DEFAULT 0,paid_day TEXT,paid_bank TEXT,paid_card_last4 TEXT,FOREIGN KEY(loan_id) REFERENCES loans(id) ON DELETE CASCADE)")
+        fun ensureColumn(name: String, declaration: String) { val c=db.rawQuery("PRAGMA table_info(loan_installments)", null); var found=false; while(c.moveToNext()) if(c.getString(1)==name) found=true; c.close(); if(!found) db.execSQL("ALTER TABLE loan_installments ADD COLUMN $name $declaration") }
+        ensureColumn("paid_bank", "TEXT")
+        ensureColumn("paid_card_last4", "TEXT")
         db.execSQL("CREATE INDEX IF NOT EXISTS idx_loan_installments ON loan_installments(loan_id,number)")
         return db
     }
@@ -79,20 +82,32 @@ internal object LoanStore {
     fun installments(context: android.content.Context, loanId: Long): List<Array<Any>> {
         val db = open(context)
         return try {
-            val c = db.rawQuery("SELECT id,number,amount,due_day,paid,COALESCE(paid_day,'') FROM loan_installments WHERE loan_id=? ORDER BY number", arrayOf(loanId.toString()))
+            val c = db.rawQuery("SELECT id,number,amount,due_day,paid,COALESCE(paid_day,''),COALESCE(paid_bank,''),COALESCE(paid_card_last4,'') FROM loan_installments WHERE loan_id=? ORDER BY number", arrayOf(loanId.toString()))
             val rows = mutableListOf<Array<Any>>()
-            while(c.moveToNext()) rows.add(arrayOf(c.getLong(0),c.getInt(1),c.getLong(2),c.getString(3),c.getInt(4)==1,c.getString(5)))
+            while(c.moveToNext()) rows.add(arrayOf(c.getLong(0),c.getInt(1),c.getLong(2),c.getString(3),c.getInt(4)==1,c.getString(5),c.getString(6),c.getString(7)))
             c.close()
             rows
         } finally { db.close() }
     }
 
-    fun markPaid(context: android.content.Context, installmentId: Long, paid: Boolean) {
+    fun markPaid(context: android.content.Context, installmentId: Long, bank: String, cardLast4: String, paidDay: String) {
         val db = open(context)
         try {
             val values = android.content.ContentValues().apply {
-                put("paid", if (paid) 1 else 0)
-                put("paid_day", if (paid) loanTodayJalali() else null)
+                put("paid", 1)
+                put("paid_day", paidDay)
+                put("paid_bank", bank)
+                put("paid_card_last4", cardLast4)
+            }
+            db.update("loan_installments", values, "id=?", arrayOf(installmentId.toString()))
+        } finally { db.close() }
+    }
+
+    fun markUnpaid(context: android.content.Context, installmentId: Long) {
+        val db = open(context)
+        try {
+            val values = android.content.ContentValues().apply {
+                put("paid", 0); putNull("paid_day"); putNull("paid_bank"); putNull("paid_card_last4")
             }
             db.update("loan_installments", values, "id=?", arrayOf(installmentId.toString()))
         } finally { db.close() }
@@ -223,16 +238,91 @@ class LoanManagementActivity : FragmentActivity() {
 
     private fun showInstallments(loan:LoanItem) {
         val rows=LoanStore.installments(this,loan.id)
-        val content=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(16),dp(8),dp(16),dp(8))}
-        rows.forEach { row ->
-            val id=row[0] as Long;val number=row[1] as Int;val amount=row[2] as Long;val due=row[3] as String;val paid=row[4] as Boolean;val paidDay=row[5] as String
-            val panel=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(10),dp(8),dp(10),dp(8));background=android.graphics.drawable.GradientDrawable().apply{setColor(if(paid)FinancePalette.dangerSoft else FinancePalette.white);cornerRadius=dp(12).toFloat();setStroke(dp(1),if(paid)FinancePalette.dangerBorder else FinancePalette.border)}}
-            panel.addView(label("قسط "+loanPersianDigits(number.toString())+" • "+DB.fmt(amount)+" تومان",14f,true,if(paid)FinancePalette.danger else ink))
-            panel.addView(label("سررسید: "+loanPersianDigits(due)+(if(paid)" • پرداخت شد"+(if(paidDay.isNotBlank())" در "+loanPersianDigits(paidDay) else "") else " • پرداخت نشده"),12f,false,if(paid)FinancePalette.danger else muted))
-            panel.addView(button(if(paid)"لغو ثبت پرداخت" else "ثبت پرداخت قسط"){LoanStore.markPaid(this,id,!paid);showInstallments(loan)})
-            content.addView(panel,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(7)})
+        val content=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(16),dp(10),dp(16),dp(10))
+            layoutDirection=View.LAYOUT_DIRECTION_RTL
+            setBackgroundColor(FinancePalette.background)
         }
-        val scroll=ScrollView(this).apply{addView(content)}
-        AlertDialog.Builder(this).setTitle("اقساط • "+loan.lender).setView(scroll).setPositiveButton("بستن",null).show()
+        rows.forEach { row ->
+            val id=row[0] as Long
+            val number=row[1] as Int
+            val amount=row[2] as Long
+            val due=row[3] as String
+            val paid=row[4] as Boolean
+            val paidDay=row[5] as String
+            val bank=row[6] as String
+            val cardLast4=row[7] as String
+            val panel=LinearLayout(this).apply {
+                orientation=LinearLayout.VERTICAL
+                setPadding(dp(14),dp(12),dp(14),dp(12))
+                background=android.graphics.drawable.GradientDrawable().apply {
+                    setColor(FinancePalette.white)
+                    cornerRadius=dp(16).toFloat()
+                    setStroke(dp(1),if(paid)FinancePalette.accent else FinancePalette.border)
+                }
+            }
+            panel.addView(label("قسط "+loanPersianDigits(number.toString()),16f,true))
+            panel.addView(label(DB.fmt(amount)+" تومان",18f,true,FinancePalette.primary))
+            panel.addView(label("سررسید: "+loanPersianDigits(due),12f,false,muted))
+            if(paid) {
+                panel.addView(label("وضعیت: پرداخت‌شده",13f,true,FinancePalette.accent))
+                panel.addView(label("تاریخ پرداخت: "+loanPersianDigits(paidDay),12f,false,muted))
+                panel.addView(label("پرداخت از کارت: "+bank+(if(cardLast4.isNotBlank())" • **** "+loanPersianDigits(cardLast4) else ""),12f,false,muted))
+                panel.addView(button("لغو ثبت پرداخت"){ 
+                    AlertDialog.Builder(this).setTitle("لغو پرداخت قسط")
+                        .setMessage("وضعیت این قسط به پرداخت‌نشده برگردد؟")
+                        .setNegativeButton("انصراف",null)
+                        .setPositiveButton("تأیید"){_,_->LoanStore.markUnpaid(this,id);showInstallments(loan)}
+                        .show()
+                })
+            } else {
+                panel.addView(label("وضعیت: پرداخت‌نشده",13f,true,FinancePalette.danger))
+                panel.addView(button("ثبت پرداخت قسط"){paymentDialog(loan,id,amount)})
+            }
+            content.addView(panel,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
+        }
+        val scroll=ScrollView(this).apply { addView(content) }
+        AlertDialog.Builder(this).setTitle("سوابق اقساط • "+loan.lender)
+            .setView(scroll).setPositiveButton("بستن",null).show()
+    }
+
+    private fun paymentDialog(loan: LoanItem, installmentId: Long, amount: Long) {
+        val bank=input("نام بانک یا کارت پرداخت‌کننده")
+        val last4=input("چهار رقم آخر کارت (اختیاری)").apply {
+            inputType=android.text.InputType.TYPE_CLASS_NUMBER
+            filters=arrayOf(android.text.InputFilter.LengthFilter(4))
+        }
+        val paidDate=input("تاریخ واقعی پرداخت (شمسی: ۱۴۰۵-۰۹-۲۳)").apply {
+            setText(loanTodayJalali())
+        }
+        val amountView=label("مبلغ قسط: "+DB.fmt(amount)+" تومان",17f,true,FinancePalette.primary)
+        val box=LinearLayout(this).apply {
+            orientation=LinearLayout.VERTICAL
+            layoutDirection=View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18),dp(8),dp(18),dp(8))
+            addView(amountView); addView(bank); addView(last4); addView(paidDate)
+        }
+        val dialog=AlertDialog.Builder(this).setTitle("ثبت جزئیات پرداخت")
+            .setView(box).setNegativeButton("انصراف",null)
+            .setPositiveButton("تأیید و ثبت پرداخت",null).create()
+        dialog.setOnShowListener {
+            dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener {
+                val bankName=bank.text.toString().trim()
+                val card=last4.text.toString().filter{it.isDigit()}
+                val date=paidDate.text.toString().trim().replace('/','-')
+                val validDate=date.matches(Regex("\\d{4}-\\d{2}-\\d{2}"))
+                if(bankName.isBlank() || !validDate || (card.isNotBlank() && card.length!=4)) {
+                    Toast.makeText(this,"نام بانک و تاریخ شمسی معتبر را وارد کنید؛ شماره کارت باید چهار رقم باشد",Toast.LENGTH_LONG).show()
+                    return@setOnClickListener
+                }
+                LoanStore.markPaid(this,installmentId,bankName,card,date)
+                dialog.dismiss()
+                Toast.makeText(this,"پرداخت قسط ثبت شد",Toast.LENGTH_SHORT).show()
+                render()
+                showInstallments(loan)
+            }
+        }
+        dialog.show()
     }
 }
