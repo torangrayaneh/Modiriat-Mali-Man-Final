@@ -13,6 +13,9 @@ private fun loanPersianDigits(value: String): String = value.map { ch ->
     if (ch in '0'..'9') ('۰'.code + (ch.code - '0'.code)).toChar() else ch
 }.joinToString("")
 
+private fun loanMoney(value: Long): String =
+    loanPersianDigits(String.format(Locale.US, "%,d", value).replace(',', '.'))
+
 internal data class LoanSummary(val remainingAmount: Long, val remainingInstallments: Int)
 internal data class LoanItem(
     val id: Long, val lender: String, val principal: Long, val count: Int,
@@ -221,7 +224,7 @@ class LoanManagementActivity : FragmentActivity() {
             }
         }
         summaryCard.addView(label("مانده کل وام‌ها",13f,false,muted))
-        summaryCard.addView(label(DB.fmt(summary.remainingAmount)+" تومان",25f,true,FinancePalette.danger))
+        summaryCard.addView(label(loanMoney(summary.remainingAmount)+" تومان",25f,true,FinancePalette.danger))
         summaryCard.addView(label("تعداد اقساط باقی‌مانده: "+loanPersianDigits(summary.remainingInstallments.toString()),14f,true))
         root.addView(summaryCard,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(12)})
         root.addView(button("＋ ثبت وام جدید"){newLoan()})
@@ -240,10 +243,10 @@ class LoanManagementActivity : FragmentActivity() {
                 }
             }
             card.addView(label(loan.lender,17f,true))
-            card.addView(label("مبلغ وام: "+DB.fmt(loan.principal)+" تومان",13f,false,muted))
-            card.addView(label("قسط: "+DB.fmt(loan.installmentAmount)+" تومان  •  "+loanPersianDigits(loan.count.toString())+" قسط",13f,false,muted))
+            card.addView(label("مبلغ وام: "+loanMoney(loan.principal)+" تومان",13f,false,muted))
+            card.addView(label("قسط: "+loanMoney(loan.installmentAmount)+" تومان  •  "+loanPersianDigits(loan.count.toString())+" قسط",13f,false,muted))
             card.addView(label("پرداخت‌شده: "+loanPersianDigits(loan.paidCount.toString())+"  |  باقی‌مانده: "+loanPersianDigits(loan.remainingCount.toString()),14f,true))
-            card.addView(label("مانده بازپرداخت: "+DB.fmt(loan.remainingAmount)+" تومان",16f,true,FinancePalette.danger))
+            card.addView(label("مانده بازپرداخت: "+loanMoney(loan.remainingAmount)+" تومان",16f,true,FinancePalette.danger))
             card.addView(button("مشاهده و ثبت پرداخت اقساط"){showInstallments(loan)})
             card.addView(button("حذف وام"){AlertDialog.Builder(this).setTitle("حذف وام").setMessage("این وام و سوابق اقساط آن حذف شود؟").setNegativeButton("انصراف",null).setPositiveButton("حذف"){_,_->LoanStore.delete(this,loan.id);render()}.show()})
             root.addView(card,LinearLayout.LayoutParams(-1,-2).apply{bottomMargin=dp(10)})
@@ -302,7 +305,7 @@ class LoanManagementActivity : FragmentActivity() {
                 }
             }
             panel.addView(label("قسط "+loanPersianDigits(number.toString()),16f,true))
-            panel.addView(label(DB.fmt(amount)+" تومان",18f,true,FinancePalette.primary))
+            panel.addView(label(loanMoney(amount)+" تومان",18f,true,FinancePalette.primary))
             panel.addView(label("سررسید: "+loanPersianDigits(due),12f,false,muted))
             if(paid) {
                 panel.addView(label("وضعیت: پرداخت‌شده",13f,true,FinancePalette.accent))
@@ -335,7 +338,7 @@ class LoanManagementActivity : FragmentActivity() {
         val paidDate=input("تاریخ واقعی پرداخت (شمسی: ۱۴۰۵-۰۹-۲۳)").apply {
             setText(loanTodayJalali())
         }
-        val amountView=label("مبلغ قسط: "+DB.fmt(amount)+" تومان",17f,true,FinancePalette.primary)
+        val amountView=label("مبلغ قسط: "+loanMoney(amount)+" تومان",17f,true,FinancePalette.primary)
         val box=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
             layoutDirection=View.LAYOUT_DIRECTION_RTL
