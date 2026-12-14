@@ -165,27 +165,60 @@ class LoanManagementActivity : FragmentActivity() {
     }
 
     private fun button(value:String,action:()->Unit)=Button(this).apply {
-        text=value; isAllCaps=false; minHeight=dp(48); setOnClickListener{action()}
+        text=value
+        isAllCaps=false
+        minHeight=dp(48)
+        textSize=14f
+        setTextColor(FinancePalette.white)
+        typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL)
+        background=android.graphics.drawable.GradientDrawable().apply {
+            setColor(FinancePalette.accent)
+            cornerRadius=dp(13).toFloat()
+        }
+        setPadding(dp(14),dp(8),dp(14),dp(8))
+        elevation=dp(2).toFloat()
+        setOnClickListener{action()}
     }
 
     private fun input(hintText:String)=EditText(this).apply {
-        hint=hintText; textSize=15f; gravity=Gravity.RIGHT; setSingleLine(true)
-        setPadding(dp(10),dp(8),dp(10),dp(8)); setBackgroundColor(FinancePalette.white)
+        hint=hintText
+        textSize=14f
+        gravity=Gravity.RIGHT
+        setSingleLine(true)
+        setTextColor(FinancePalette.primary)
+        setHintTextColor(FinancePalette.secondary)
+        setPadding(dp(12),dp(11),dp(12),dp(11))
+        background=android.graphics.drawable.GradientDrawable().apply {
+            setColor(FinancePalette.white)
+            cornerRadius=dp(12).toFloat()
+            setStroke(dp(1),FinancePalette.border)
+        }
     }
 
     private fun render() {
+        window.statusBarColor=FinancePalette.background
+        window.navigationBarColor=FinancePalette.background
+        window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val scroll=ScrollView(this)
         root=LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL; layoutDirection=View.LAYOUT_DIRECTION_RTL
-            setPadding(dp(18),dp(18),dp(18),dp(18)); setBackgroundColor(FinancePalette.background)
+            orientation=LinearLayout.VERTICAL
+            layoutDirection=View.LAYOUT_DIRECTION_RTL
+            setPadding(dp(18),dp(18),dp(18),dp(22))
+            setBackgroundColor(FinancePalette.background)
         }
         scroll.addView(root); setContentView(scroll)
         root.addView(label("مدیریت وام‌ها",25f,true))
         root.addView(label("ثبت وام، پیگیری اقساط و مشاهده مانده بازپرداخت",13f,false,muted))
         val summary=LoanStore.summary(this)
         val summaryCard=LinearLayout(this).apply {
-            orientation=LinearLayout.VERTICAL; setPadding(dp(16),dp(15),dp(16),dp(15))
-            background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(18).toFloat();setStroke(dp(1),FinancePalette.border)}
+            orientation=LinearLayout.VERTICAL
+            setPadding(dp(18),dp(17),dp(18),dp(17))
+            elevation=dp(2).toFloat()
+            background=android.graphics.drawable.GradientDrawable().apply{
+                setColor(FinancePalette.white)
+                cornerRadius=dp(20).toFloat()
+                setStroke(dp(1),FinancePalette.border)
+            }
         }
         summaryCard.addView(label("مانده کل وام‌ها",13f,false,muted))
         summaryCard.addView(label(DB.fmt(summary.remainingAmount)+" تومان",25f,true,FinancePalette.danger))
@@ -197,8 +230,14 @@ class LoanManagementActivity : FragmentActivity() {
         if(loans.isEmpty()) root.addView(label("هنوز وامی ثبت نشده است.",14f,false,muted))
         loans.forEach { loan ->
             val card=LinearLayout(this).apply {
-                orientation=LinearLayout.VERTICAL; setPadding(dp(14),dp(13),dp(14),dp(13))
-                background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(17).toFloat();setStroke(dp(1),FinancePalette.border)}
+                orientation=LinearLayout.VERTICAL
+                setPadding(dp(17),dp(15),dp(17),dp(15))
+                elevation=dp(2).toFloat()
+                background=android.graphics.drawable.GradientDrawable().apply{
+                    setColor(FinancePalette.white)
+                    cornerRadius=dp(19).toFloat()
+                    setStroke(dp(1),FinancePalette.border)
+                }
             }
             card.addView(label(loan.lender,17f,true))
             card.addView(label("مبلغ وام: "+DB.fmt(loan.principal)+" تومان",13f,false,muted))
@@ -214,9 +253,9 @@ class LoanManagementActivity : FragmentActivity() {
 
     private fun newLoan() {
         val lender=input("نام بانک یا ارائه‌دهنده وام")
-        val principal=input("مبلغ وام دریافتی به تومان").apply{inputType=android.text.InputType.TYPE_CLASS_NUMBER}
+        val principal=input("مبلغ وام دریافتی به تومان").apply{inputType=android.text.InputType.TYPE_CLASS_NUMBER;enableThousandsGrouping()}
         val count=input("تعداد کل اقساط").apply{inputType=android.text.InputType.TYPE_CLASS_NUMBER}
-        val installment=input("مبلغ هر قسط به تومان").apply{inputType=android.text.InputType.TYPE_CLASS_NUMBER}
+        val installment=input("مبلغ هر قسط به تومان").apply{inputType=android.text.InputType.TYPE_CLASS_NUMBER;enableThousandsGrouping()}
         val firstDue=input("تاریخ سررسید قسط اول (شمسی: ۱۴۰۵-۰۱-۱۵)").apply{setText(loanTodayJalali())}
         val note=input("توضیحات (اختیاری)")
         val box=LinearLayout(this).apply{orientation=LinearLayout.VERTICAL;setPadding(dp(12),0,dp(12),0);addView(lender);addView(principal);addView(count);addView(installment);addView(firstDue);addView(note)}
@@ -320,7 +359,6 @@ class LoanManagementActivity : FragmentActivity() {
                 dialog.dismiss()
                 Toast.makeText(this,"پرداخت قسط ثبت شد",Toast.LENGTH_SHORT).show()
                 render()
-                showInstallments(loan)
             }
         }
         dialog.show()
