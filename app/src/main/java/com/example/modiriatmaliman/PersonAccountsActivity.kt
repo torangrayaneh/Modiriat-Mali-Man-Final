@@ -204,7 +204,7 @@ class PersonAccountsActivity:Activity(){
     val kind=if(type.selectedItemPosition==0)"received" else "paid"
     val v=ContentValues().apply{put("person_id",id);put("kind",kind);put("amount",value);put("day",normalized);put("note",memo.text.toString().trim())}
     if(db.insert("person_transactions",null,v)==-1L)toast("ثبت عملیات انجام نشد")
-    else{toast("عملیات ثبت شد");showPerson(id)}
+    else{toast("عملیات ثبت شد");askToSendSmsReport(id,name,kind,value,normalized,memo.text.toString().trim(),bal(id));showPerson(id)}
    }
   }
   val tools=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
