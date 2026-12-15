@@ -193,7 +193,7 @@ class LoanManagementActivity : FragmentActivity() {
         setHintTextColor(FinancePalette.secondary)
         setPadding(dp(12),dp(11),dp(12),dp(11))
         background=android.graphics.drawable.GradientDrawable().apply {
-            setColor(FinancePalette.white)
+            setColor(FinancePalette.surface)
             cornerRadius=dp(12).toFloat()
             setStroke(dp(1),FinancePalette.border)
         }
@@ -219,7 +219,7 @@ class LoanManagementActivity : FragmentActivity() {
             setPadding(dp(18),dp(17),dp(18),dp(17))
             elevation=dp(2).toFloat()
             background=android.graphics.drawable.GradientDrawable().apply{
-                setColor(FinancePalette.white)
+                setColor(FinancePalette.surface)
                 cornerRadius=dp(20).toFloat()
                 setStroke(dp(1),FinancePalette.border)
             }
@@ -238,7 +238,7 @@ class LoanManagementActivity : FragmentActivity() {
                 setPadding(dp(17),dp(15),dp(17),dp(15))
                 elevation=dp(2).toFloat()
                 background=android.graphics.drawable.GradientDrawable().apply{
-                    setColor(FinancePalette.white)
+                    setColor(FinancePalette.surface)
                     cornerRadius=dp(19).toFloat()
                     setStroke(dp(1),FinancePalette.border)
                 }
@@ -300,7 +300,7 @@ class LoanManagementActivity : FragmentActivity() {
                 orientation=LinearLayout.VERTICAL
                 setPadding(dp(14),dp(12),dp(14),dp(12))
                 background=android.graphics.drawable.GradientDrawable().apply {
-                    setColor(FinancePalette.white)
+                    setColor(FinancePalette.surface)
                     cornerRadius=dp(16).toFloat()
                     setStroke(dp(1),if(paid)FinancePalette.accent else FinancePalette.border)
                 }
