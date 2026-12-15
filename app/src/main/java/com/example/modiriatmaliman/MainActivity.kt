@@ -377,6 +377,10 @@ class MainActivity : FragmentActivity() {
                         isFocusable = true
                         minimumHeight = dp(44)
                         setPadding(dp(3), dp(3), dp(3), dp(3))
+                        background = android.graphics.drawable.GradientDrawable().apply {
+                            setColor(if (selected) FinancePalette.accentSoft else android.graphics.Color.TRANSPARENT)
+                            cornerRadius = dp(13).toFloat()
+                        }
                         setOnClickListener { navigateTab(index) }
                         addView(TextView(this@MainActivity).apply {
                             text = icon
@@ -639,9 +643,9 @@ class MainActivity : FragmentActivity() {
             text = icon
             textSize = 26f
             gravity = Gravity.CENTER
-            setTextColor(FinancePalette.goldDeep)
+            setTextColor(FinancePalette.secondary)
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(FinancePalette.goldSoft)
+                setColor(FinancePalette.surfaceAlt)
                 cornerRadius = dp(17).toFloat()
             }
         }, LinearLayout.LayoutParams(dp(54), dp(54)).apply { marginStart = dp(12) })
