@@ -93,9 +93,9 @@ class PersonAccountsActivity:Activity(){
    setOnClickListener{f()}
   })
  }
- private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
+ private fun inp(h:String,num:Boolean=false)=EditText(this).apply{hint=h;textSize=16f;gravity=Gravity.RIGHT;setSingleLine(true);if(num)inputType=android.text.InputType.TYPE_CLASS_NUMBER;setPadding(dp(12),dp(9),dp(12),dp(9));setTextColor(ink);setHintTextColor(muted);background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.surface);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
  private fun card(title:String,detail:String,action:()->Unit){
-  val box=LinearLayout(this).apply{orientation=1;setPadding(dp(17),dp(14),dp(17),dp(14));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(18).toFloat();setStroke(dp(1),FinancePalette.goldBorder)};isClickable=true;isFocusable=true;setOnClickListener{action()}}
+  val box=LinearLayout(this).apply{orientation=1;setPadding(dp(17),dp(14),dp(17),dp(14));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.surface);cornerRadius=dp(18).toFloat();setStroke(dp(1),FinancePalette.goldBorder)};isClickable=true;isFocusable=true;setOnClickListener{action()}}
   val detailColor=when{detail.contains("بدهکارم")||detail.contains("بدهی ما به اشخاص")->red;detail.contains("طلبکارم")||detail.contains("طلب ما از اشخاص")->success;else->green}
   val detailBg=when{detailColor==red->FinancePalette.dangerSoft;detailColor==success->FinancePalette.accentSoft;else->FinancePalette.white}
   val cardShape=android.graphics.drawable.GradientDrawable().apply{setColor(if(detailBg==FinancePalette.white)FinancePalette.white else detailBg);cornerRadius=dp(19).toFloat();setStroke(dp(1),if(detailColor==red)FinancePalette.dangerBorder else if(detailColor==success)FinancePalette.accentBorder else FinancePalette.border)}
@@ -133,7 +133,7 @@ class PersonAccountsActivity:Activity(){
    val cur=db.rawQuery("SELECT id,name,phone FROM people WHERE name LIKE ? ORDER BY name",arrayOf("%$filter%"))
    if(!cur.moveToFirst())list.addView(TextView(this).apply{text=if(filter.isBlank())"هنوز شخصی ثبت نشده است." else "موردی پیدا نشد.";textSize=14f;setTextColor(muted);gravity=Gravity.RIGHT})
    else do{val id=cur.getLong(0);val name=cur.getString(1);val phone=cur.getString(2).orEmpty();val b=bal(id)
-    val box=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
+    val box=LinearLayout(this).apply{orientation=1;setPadding(dp(14),dp(12),dp(14),dp(12));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.surface);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
     box.addView(TextView(this).apply{text=name;textSize=18f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1);setOnClickListener{showPerson(id)}})
     box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b>0L)red else if(b<0L)success else muted);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
@@ -219,7 +219,7 @@ class PersonAccountsActivity:Activity(){
   if(!c.moveToFirst())txt("هنوز دریافتی یا پرداختی ثبت نشده است.",13f,false,muted)
   else do{
    val txId=c.getLong(0);val kind=c.getString(1);val amountValue=c.getLong(2);val dayValue=c.getString(3);val detail=c.getString(4).orEmpty()
-   val panel=LinearLayout(this).apply{orientation=1;setPadding(dp(13),dp(10),dp(13),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.white);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
+   val panel=LinearLayout(this).apply{orientation=1;setPadding(dp(13),dp(10),dp(13),dp(10));background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.surface);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.border)}}
    panel.addView(TextView(this).apply{text=(if(kind=="received")"دریافت از شخص • بدهی ما" else "پرداخت به شخص • طلب ما")+"  |  "+paMoney(amountValue)+" تومان";textSize=15f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1)})
    panel.addView(TextView(this).apply{text=dayValue+(if(detail.isNotBlank())" • "+detail else "");textSize=12f;setTextColor(muted);gravity=Gravity.RIGHT})
    val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
