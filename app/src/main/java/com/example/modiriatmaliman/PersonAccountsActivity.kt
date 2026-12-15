@@ -20,12 +20,12 @@ private fun paMoney(v:Long)=NumberFormat.getInstance(Locale("fa","IR")).format(v
 class PersonAccountsActivity:Activity(){
  private lateinit var db:SQLiteDatabase
  private lateinit var root:LinearLayout
- private val green=FinancePalette.accent
- private val red=FinancePalette.danger
- private val success=FinancePalette.accent
- private val ink=FinancePalette.primary
- private val muted=FinancePalette.secondary
- private val bg=FinancePalette.background
+ private val green get()=FinancePalette.accent
+ private val red get()=FinancePalette.danger
+ private val success get()=FinancePalette.accent
+ private val ink get()=FinancePalette.primary
+ private val muted get()=FinancePalette.secondary
+ private val bg get()=FinancePalette.background
  private val pageHistory=ArrayDeque<()->Unit>()
  private var currentPage:(()->Unit)?=null
  private var restoringPage=false
