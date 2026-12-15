@@ -1,6 +1,8 @@
 plugins {
-    id 'com.android.application'
-    id 'org.jetbrains.kotlin.android'
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.android)
+    alias(libs.plugins.detekt)
+    alias(libs.plugins.ktlint)
 }
 
 android {
@@ -31,7 +33,6 @@ android {
         }
     }
 
-    // Keep Java bytecode target aligned with Kotlin (JVM 17).
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -43,5 +44,28 @@ android {
 }
 
 dependencies {
-    implementation 'androidx.biometric:biometric:1.1.0'
+    implementation libs.androidx.biometric
+}
+
+// Legacy screens are intentionally excluded during the initial lint adoption.
+// New and refactored Kotlin files are checked by both tools.
+ktlint {
+    filter {
+        exclude("**/MainActivity.kt")
+        exclude("**/LoanManagementActivity.kt")
+        exclude("**/PersonAccountsActivity.kt")
+    }
+}
+
+detekt {
+    config.setFrom(files("$rootDir/config/detekt/detekt.yml"))
+    buildUponDefaultConfig = true
+    allRules = false
+    ignoreFailures = false
+}
+
+tasks.withType(io.gitlab.arturbosch.detekt.Detekt).configureEach {
+    exclude("**/MainActivity.kt")
+    exclude("**/LoanManagementActivity.kt")
+    exclude("**/PersonAccountsActivity.kt")
 }
