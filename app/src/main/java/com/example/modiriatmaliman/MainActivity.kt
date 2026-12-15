@@ -367,7 +367,7 @@ class MainActivity : FragmentActivity() {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 gravity = Gravity.CENTER
                 setPadding(dp(5), dp(2), dp(5), dp(2))
-                setBackgroundColor(FinancePalette.white)
+                setBackgroundColor(FinancePalette.surface)
                 items.forEach { (icon, label, index) ->
                     val selected = activeTab == index
                     addView(LinearLayout(this@MainActivity).apply {
@@ -474,7 +474,7 @@ class MainActivity : FragmentActivity() {
         gravity = Gravity.RIGHT
         setSingleLine(true)
         setPadding(dp(12), dp(7), dp(12), dp(7))
-        setBackgroundColor(FinancePalette.white)
+        setBackgroundColor(FinancePalette.surface)
     }
 
 
@@ -685,7 +685,7 @@ class MainActivity : FragmentActivity() {
                 text = icon
                 textSize = 18f
                 gravity = Gravity.CENTER
-                setTextColor(FinancePalette.white)
+                setTextColor(FinancePalette.onAccent)
                 background = android.graphics.drawable.GradientDrawable().apply {
                     setColor(accent)
                     cornerRadius = dp(13).toFloat()
@@ -832,7 +832,7 @@ class MainActivity : FragmentActivity() {
             text = "+"
             textSize = 30f
             gravity = Gravity.CENTER
-            setTextColor(FinancePalette.white)
+            setTextColor(FinancePalette.onAccent)
             background = android.graphics.drawable.GradientDrawable().apply {
                 shape = android.graphics.drawable.GradientDrawable.OVAL
                 setColor(FinancePalette.gold)
@@ -1251,7 +1251,7 @@ class MainActivity : FragmentActivity() {
                     orientation = LinearLayout.VERTICAL
                     setPadding(dp(12), dp(10), dp(12), dp(10))
                     background = android.graphics.drawable.GradientDrawable().apply {
-                        setColor(FinancePalette.white)
+                        setColor(FinancePalette.surface)
                         cornerRadius = dp(14).toFloat()
                         setStroke(dp(1), FinancePalette.border)
                     }
