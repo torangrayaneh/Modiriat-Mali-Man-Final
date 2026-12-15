@@ -35,8 +35,9 @@ class PersonAccountsActivity:Activity(){
 
  override fun onCreate(savedInstanceState:Bundle?){
   super.onCreate(savedInstanceState)
-  window.statusBarColor=bg;window.navigationBarColor=bg
-  window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+  FinancePalette.configure(this)
+  window.statusBarColor=FinancePalette.background;window.navigationBarColor=FinancePalette.background
+  window.decorView.systemUiVisibility=if(FinancePalette.isDark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
   // Use the exact same database helper as the main finance module.
   // This guarantees both modules read/write the same finance.db file.
   db=DB(this).writableDatabase
@@ -136,7 +137,7 @@ class PersonAccountsActivity:Activity(){
     box.addView(TextView(this).apply{text=name;textSize=18f;setTextColor(ink);gravity=Gravity.RIGHT;setTypeface(null,1);setOnClickListener{showPerson(id)}})
     box.addView(TextView(this).apply{text=status(b)+" • "+paMoney(kotlin.math.abs(b))+" تومان"+if(phone.isNotBlank())" • "+phone else "";textSize=13f;setTextColor(if(b>0L)red else if(b<0L)success else muted);gravity=Gravity.RIGHT;setOnClickListener{showPerson(id)}})
     val actions=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
-    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(FinancePalette.white);background=android.graphics.drawable.GradientDrawable().apply{setColor(green);cornerRadius=dp(13).toFloat()};setOnClickListener{showPerson(id,"received")}}
+    val receive=Button(this).apply{text="＋ دریافت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(FinancePalette.onAccent);background=android.graphics.drawable.GradientDrawable().apply{setColor(green);cornerRadius=dp(13).toFloat()};setOnClickListener{showPerson(id,"received")}}
     val pay=Button(this).apply{text="− پرداخت";isAllCaps=false;textSize=12f;minHeight=dp(44);setTextColor(green);background=android.graphics.drawable.GradientDrawable().apply{setColor(FinancePalette.accentSoft);cornerRadius=dp(13).toFloat();setStroke(dp(1),FinancePalette.accentBorder)};setOnClickListener{showPerson(id,"paid")}}
     actions.addView(receive,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginEnd=dp(5)})
     actions.addView(pay,LinearLayout.LayoutParams(0,dp(44),1f).apply{marginStart=dp(5)})
