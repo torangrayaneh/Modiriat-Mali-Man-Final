@@ -16,29 +16,47 @@ import java.util.Locale
 import java.io.File
 import java.io.FileOutputStream
 
-/** Shared visual palette: calm ivory surfaces, forest/emerald actions and restrained champagne accents. */
+/** Central, persisted Light/Dark palette shared by every Android screen. */
 internal object FinancePalette {
-    val primary = android.graphics.Color.rgb(27, 59, 48)       // #1B3B30
-    val accent = android.graphics.Color.rgb(22, 126, 91)       // #167E5B
-    val gold = android.graphics.Color.rgb(194, 157, 91)        // #C29D5B
-    val background = android.graphics.Color.rgb(246, 248, 244)// #F6F8F4
-    val surface = android.graphics.Color.WHITE
-    val border = android.graphics.Color.rgb(222, 231, 222)     // #DEE7DE
-    val secondary = android.graphics.Color.rgb(91, 110, 100)  // #5B6E64
-    val mutedIcon = android.graphics.Color.rgb(143, 158, 147)// #8F9E93
-    val danger = android.graphics.Color.rgb(194, 82, 78)      // #C2524E
-    val white = android.graphics.Color.WHITE
-    val accentSoft = 0xFFE7F3EB.toInt()
-    val accentTint = 0x22167E5B
-    val rippleWhite = 0x22FFFFFF
-    val goldSoft = 0xFFF8F1E3.toInt()
-    val dangerSoft = 0xFFFAECEA.toInt()
-    val blueSoft = 0xFFEEF2EF.toInt()
-    val surfaceAlt = 0xFFF0F4EF.toInt()
-    val goldDeep = 0xFF98743B.toInt()
-    val goldBorder = 0xFFE8E0D1.toInt()
-    val accentBorder = 0xFFCFE2D3.toInt()
-    val dangerBorder = 0xFFEBCFCB.toInt()
+    private var dark = false
+    val isDark: Boolean get() = dark
+
+    fun configure(context: android.content.Context) {
+        dark = context.getSharedPreferences("finance_appearance", android.content.Context.MODE_PRIVATE)
+            .getBoolean("dark_mode", false)
+    }
+
+    fun toggle(context: android.content.Context) {
+        dark = !dark
+        context.getSharedPreferences("finance_appearance", android.content.Context.MODE_PRIVATE)
+            .edit().putBoolean("dark_mode", dark).apply()
+    }
+
+    private fun color(light: String, night: String) =
+        android.graphics.Color.parseColor(if (dark) night else light)
+
+    val primary get() = color("#0F172A", "#F8FAFC")
+    val accent get() = color("#047857", "#34D399")
+    val gold get() = color("#B68A45", "#D6B56D")
+    val background get() = color("#F8FAFC", "#0F172A")
+    val surface get() = color("#FFFFFF", "#111827")
+    val border get() = color("#E2E8F0", "#334155")
+    val secondary get() = color("#475569", "#CBD5E1")
+    val mutedIcon get() = color("#64748B", "#94A3B8")
+    val danger get() = color("#DC2626", "#F87171")
+    val white get() = surface
+    val onAccent get() = color("#FFFFFF", "#052E24")
+    val accentSoft get() = color("#ECFDF5", "#064E3B")
+    val accentTint get() = if (dark) 0x4434D399 else 0x22047857
+    val rippleWhite get() = if (dark) 0x2234D399 else 0x22047857
+    val goldSoft get() = color("#FFFBEB", "#29231A")
+    val dangerSoft get() = color("#FEF2F2", "#451A1A")
+    val blueSoft get() = color("#EFF6FF", "#172554")
+    val surfaceAlt get() = color("#F1F5F9", "#1E293B")
+    val goldDeep get() = color("#92400E", "#FCD34D")
+    val goldBorder get() = color("#E8DCC4", "#51432B")
+    val accentBorder get() = color("#A7F3D0", "#047857")
+    val dangerBorder get() = color("#FECACA", "#7F1D1D")
 }
 
 private fun latinDigits(value: String): String = value
@@ -254,10 +272,11 @@ class MainActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FinancePalette.configure(this)
         db = DB(this)
         window.statusBarColor = FinancePalette.background
         window.navigationBarColor = FinancePalette.background
-        window.decorView.systemUiVisibility = View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility = if (FinancePalette.isDark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         AppSecurity.requireFingerprint(this) { showHome() }
     }
 
@@ -339,7 +358,7 @@ class MainActivity : FragmentActivity() {
         )
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(FinancePalette.white)
+            setBackgroundColor(FinancePalette.surface)
             addView(View(this@MainActivity).apply {
                 setBackgroundColor(FinancePalette.border)
             }, LinearLayout.LayoutParams(-1, dp(1)))
@@ -404,6 +423,13 @@ class MainActivity : FragmentActivity() {
             startActivity(android.content.Intent(this, LoanManagementActivity::class.java))
         })
         add(menuTile("↻", "تهیه و بازیابی پشتیبان", "ذخیره یا بازگردانی اطلاعات مالی") { showBackupMenu() })
+        add(menuTile("◐", "حالت نمایش", if (FinancePalette.isDark) "حالت تیره فعال است؛ برای تغییر لمس کنید" else "حالت روشن فعال است؛ برای تغییر لمس کنید") {
+            FinancePalette.toggle(this)
+            window.statusBarColor = FinancePalette.background
+            window.navigationBarColor = FinancePalette.background
+            window.decorView.systemUiVisibility = if (FinancePalette.isDark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+            showMoreMenu()
+        })
         add(menuTile("ⓘ", "درباره برنامه", "اطلاعات نسخه و پشتیبانی") { showAbout() })
     }
 
@@ -426,7 +452,7 @@ class MainActivity : FragmentActivity() {
         isAllCaps = false
         textSize = 15f
         minHeight = dp(50)
-        setTextColor(FinancePalette.white)
+        setTextColor(FinancePalette.onAccent)
         val shape = android.graphics.drawable.GradientDrawable().apply {
             setColor(green)
             cornerRadius = dp(16).toFloat()
@@ -1146,7 +1172,7 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(18), dp(18), dp(18), dp(18))
             background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(FinancePalette.white)
+                setColor(FinancePalette.surface)
                 cornerRadius = dp(18).toFloat()
                 setStroke(dp(1), FinancePalette.goldBorder)
             }
