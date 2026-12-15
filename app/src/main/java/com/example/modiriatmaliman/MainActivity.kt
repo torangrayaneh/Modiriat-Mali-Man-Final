@@ -262,12 +262,12 @@ class MainActivity : FragmentActivity() {
     private val backupRestoreRequestCode = 7316
     private lateinit var db: DB
     private lateinit var root: LinearLayout
-    private val green = FinancePalette.accent
-    private val red = FinancePalette.danger
-    private val success = FinancePalette.accent
-    private val ink = FinancePalette.primary
+    private val green get() = FinancePalette.accent
+    private val red get() = FinancePalette.danger
+    private val success get() = FinancePalette.accent
+    private val ink get() = FinancePalette.primary
     private var activeTab = 0
-    private val muted = FinancePalette.secondary
+    private val muted get() = FinancePalette.secondary
     private fun dp(v: Int) = (v * resources.displayMetrics.density).toInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
