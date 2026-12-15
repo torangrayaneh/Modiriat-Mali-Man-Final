@@ -35,27 +35,27 @@ internal object FinancePalette {
     private fun color(light: String, night: String) =
         android.graphics.Color.parseColor(if (dark) night else light)
 
-    val primary get() = color("#0F172A", "#F8FAFC")
-    val accent get() = color("#047857", "#34D399")
-    val gold get() = color("#B68A45", "#D6B56D")
-    val background get() = color("#F8FAFC", "#0F172A")
-    val surface get() = color("#FFFFFF", "#111827")
-    val border get() = color("#E2E8F0", "#334155")
-    val secondary get() = color("#475569", "#CBD5E1")
-    val mutedIcon get() = color("#64748B", "#94A3B8")
+    val primary get() = color("#172B4D", "#F2F7FF")
+    val accent get() = color("#315F9D", "#8FC8FF")
+    val gold get() = color("#B68A45", "#E5C477")
+    val background get() = color("#EDF3FA", "#071426")
+    val surface get() = color("#F8FBFF", "#14263D")
+    val border get() = color("#D3E0F0", "#35516F")
+    val secondary get() = color("#526783", "#C1D3E8")
+    val mutedIcon get() = color("#6D819C", "#91A9C5")
     val danger get() = color("#DC2626", "#F87171")
     val white get() = surface
     val onAccent get() = color("#FFFFFF", "#052E24")
-    val accentSoft get() = color("#ECFDF5", "#064E3B")
-    val accentTint get() = if (dark) 0x4434D399 else 0x22047857
-    val rippleWhite get() = if (dark) 0x2234D399 else 0x22047857
-    val goldSoft get() = color("#FFFBEB", "#29231A")
-    val dangerSoft get() = color("#FEF2F2", "#451A1A")
-    val blueSoft get() = color("#EFF6FF", "#172554")
-    val surfaceAlt get() = color("#F1F5F9", "#1E293B")
-    val goldDeep get() = color("#92400E", "#FCD34D")
-    val goldBorder get() = color("#E8DCC4", "#51432B")
-    val accentBorder get() = color("#A7F3D0", "#047857")
+    val accentSoft get() = color("#E6F0FC", "#1C3B5C")
+    val accentTint get() = if (dark) 0x338FC8FF else 0x22315F9D
+    val rippleWhite get() = if (dark) 0x338FC8FF else 0x22315F9D
+    val goldSoft get() = color("#FFF8E8", "#342D20")
+    val dangerSoft get() = color("#FFF0F1", "#432431")
+    val blueSoft get() = color("#E7F0FC", "#1A3555")
+    val surfaceAlt get() = color("#E8EFF8", "#1B304A")
+    val goldDeep get() = color("#8A6428", "#F3D58C")
+    val goldBorder get() = color("#DCC99F", "#6B5A3B")
+    val accentBorder get() = color("#B7D5F5", "#4778A8")
     val dangerBorder get() = color("#FECACA", "#7F1D1D")
 }
 
@@ -329,15 +329,23 @@ class MainActivity : FragmentActivity() {
         val screen = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
-            setBackgroundColor(FinancePalette.background)
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                intArrayOf(
+                    FinancePalette.background,
+                    if (FinancePalette.isDark) android.graphics.Color.rgb(13, 37, 65) else android.graphics.Color.rgb(224, 235, 249),
+                    FinancePalette.background
+                )
+            )
         }
         root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(18), dp(18), dp(12))
-            setBackgroundColor(FinancePalette.background)
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
         }
         val scroll = ScrollView(this).apply {
+            setBackgroundColor(android.graphics.Color.TRANSPARENT)
             addView(root)
             layoutParams = LinearLayout.LayoutParams(-1, 0, 1f)
             isFillViewport = true
@@ -358,7 +366,7 @@ class MainActivity : FragmentActivity() {
         )
         return LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
-            setBackgroundColor(FinancePalette.surface)
+            background = glassSurfaceDrawable()
             addView(View(this@MainActivity).apply {
                 setBackgroundColor(FinancePalette.border)
             }, LinearLayout.LayoutParams(-1, dp(1)))
@@ -367,7 +375,7 @@ class MainActivity : FragmentActivity() {
                 layoutDirection = View.LAYOUT_DIRECTION_RTL
                 gravity = Gravity.CENTER
                 setPadding(dp(5), dp(2), dp(5), dp(2))
-                setBackgroundColor(FinancePalette.surface)
+                background = glassSurfaceDrawable()
                 items.forEach { (icon, label, index) ->
                     val selected = activeTab == index
                     addView(LinearLayout(this@MainActivity).apply {
@@ -400,6 +408,30 @@ class MainActivity : FragmentActivity() {
             }, LinearLayout.LayoutParams(-1, 0, 1f))
         }
     }
+
+    private fun glassSurfaceDrawable(): android.graphics.drawable.Drawable =
+        android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            if (FinancePalette.isDark)
+                intArrayOf(0xE6223D5B.toInt(), 0xD9142942.toInt(), 0xE61A304B.toInt())
+            else
+                intArrayOf(0xEFFFFFFF.toInt(), 0xDDEAF2FC.toInt(), 0xEFFFFFFF.toInt())
+        ).apply {
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), FinancePalette.border)
+        }
+
+    private fun glassCardDrawable(): android.graphics.drawable.Drawable =
+        android.graphics.drawable.GradientDrawable(
+            android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+            if (FinancePalette.isDark)
+                intArrayOf(0xCC2C4D70.toInt(), 0xCC172D48.toInt(), 0xDD10243C.toInt())
+            else
+                intArrayOf(0xF8FFFFFF.toInt(), 0xE8EAF3FC.toInt(), 0xF8FFFFFF.toInt())
+        ).apply {
+            cornerRadius = dp(22).toFloat()
+            setStroke(dp(1), FinancePalette.border)
+        }
 
     private fun navigateTab(index: Int) {
         when (index) {
@@ -478,7 +510,7 @@ class MainActivity : FragmentActivity() {
         gravity = Gravity.RIGHT
         setSingleLine(true)
         setPadding(dp(12), dp(7), dp(12), dp(7))
-        setBackgroundColor(FinancePalette.surface)
+        background = glassSurfaceDrawable()
     }
 
 
@@ -624,11 +656,7 @@ class MainActivity : FragmentActivity() {
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(16), dp(12), dp(16), dp(12))
             minimumHeight = dp(92)
-            val shape = android.graphics.drawable.GradientDrawable().apply {
-                setColor(FinancePalette.surface)
-                cornerRadius = dp(21).toFloat()
-                setStroke(dp(1), FinancePalette.border)
-            }
+            val shape = glassCardDrawable()
             background = android.graphics.drawable.RippleDrawable(
                 android.content.res.ColorStateList.valueOf(FinancePalette.accentTint),
                 shape,
@@ -670,11 +698,7 @@ class MainActivity : FragmentActivity() {
             gravity = Gravity.CENTER
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(8), dp(8), dp(8), dp(8))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(backgroundColor)
-                cornerRadius = dp(19).toFloat()
-                setStroke(dp(1), accent)
-            }
+            background = glassCardDrawable()
             elevation = dp(2).toFloat()
             isClickable = true
             isFocusable = true
@@ -878,12 +902,17 @@ class MainActivity : FragmentActivity() {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(19), dp(18), dp(19), dp(17))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(0xFFFFF9ED.toInt())
-                cornerRadius = dp(24).toFloat()
+            background = android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                if (FinancePalette.isDark)
+                    intArrayOf(0xEE315A83.toInt(), 0xDD1D3D60.toInt(), 0xEE122B47.toInt())
+                else
+                    intArrayOf(0xF8FFFFFF.toInt(), 0xF0E7F1FC.toInt(), 0xF8FFFFFF.toInt())
+            ).apply {
+                cornerRadius = dp(26).toFloat()
                 setStroke(dp(1), FinancePalette.goldBorder)
             }
-            elevation = dp(3).toFloat()
+            elevation = dp(5).toFloat()
         }
         panel.addView(TextView(this).apply {
             text = "◈   مانده کل تا امروز"
@@ -896,7 +925,7 @@ class MainActivity : FragmentActivity() {
             text = DB.fmt(balance)
             textSize = 32f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(0xFF0B3D2E.toInt())
+            setTextColor(if (FinancePalette.isDark) 0xFFFFFFFF.toInt() else 0xFF17365D.toInt())
             fontFeatureSettings = "\"tnum\""
             gravity = Gravity.RIGHT
             setPadding(0, dp(7), 0, 0)
@@ -917,7 +946,14 @@ class MainActivity : FragmentActivity() {
             return LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(11), dp(9), dp(11), dp(9))
-                background = roundedBackground(0xFFF0F4EF.toInt(), dp(15))
+                background = android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    if (FinancePalette.isDark) intArrayOf(0x663B638D, 0x55304F72)
+                    else intArrayOf(0xCCFFFFFF.toInt(), 0xBBDDEAF8.toInt())
+                ).apply {
+                    cornerRadius = dp(16).toFloat()
+                    setStroke(dp(1), FinancePalette.border)
+                }
                 addView(TextView(this@MainActivity).apply {
                     text = "$symbol  $title"
                     textSize = 11f
@@ -955,12 +991,8 @@ class MainActivity : FragmentActivity() {
             gravity = Gravity.CENTER_VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(18), dp(12), dp(18), dp(12))
-            background = android.graphics.drawable.GradientDrawable().apply {
-                setColor(bg)
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), FinancePalette.border)
-            }
-            elevation = dp(3).toFloat()
+            background = glassCardDrawable()
+            elevation = dp(4).toFloat()
         }
         panel.addView(LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
