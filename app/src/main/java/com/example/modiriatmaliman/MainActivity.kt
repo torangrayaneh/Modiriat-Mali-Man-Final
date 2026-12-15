@@ -842,27 +842,31 @@ class MainActivity : FragmentActivity() {
     }
 
     private fun dashboardBalanceCard(balance: Long, income: Long, expense: Long): View {
+        // Approved dashboard treatment: warm ivory balance card, dark title and
+        // prominent forest-green total. Keep the existing data and calculations.
         val panel = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             layoutDirection = View.LAYOUT_DIRECTION_RTL
             setPadding(dp(19), dp(18), dp(19), dp(17))
-            background = android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                intArrayOf(0xFF0B3D2E.toInt(), 0xFF14694B.toInt())
-            ).apply { cornerRadius = dp(27).toFloat() }
+            background = android.graphics.drawable.GradientDrawable().apply {
+                setColor(0xFFFFF9ED.toInt())
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), FinancePalette.goldBorder)
+            }
             elevation = dp(3).toFloat()
         }
         panel.addView(TextView(this).apply {
             text = "◈   مانده کل تا امروز"
             textSize = 14f
-            setTextColor(0xFFE4EEE8.toInt())
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(FinancePalette.primary)
             gravity = Gravity.RIGHT
         })
         panel.addView(TextView(this).apply {
             text = DB.fmt(balance)
-            textSize = 31f
+            textSize = 32f
             setTypeface(null, Typeface.BOLD)
-            setTextColor(FinancePalette.white)
+            setTextColor(0xFF0B3D2E.toInt())
             fontFeatureSettings = "\"tnum\""
             gravity = Gravity.RIGHT
             setPadding(0, dp(7), 0, 0)
@@ -871,7 +875,7 @@ class MainActivity : FragmentActivity() {
         panel.addView(TextView(this).apply {
             text = "تومان"
             textSize = 12f
-            setTextColor(FinancePalette.gold)
+            setTextColor(FinancePalette.goldDeep)
             gravity = Gravity.RIGHT
             setPadding(0, 0, 0, dp(14))
         })
@@ -883,18 +887,18 @@ class MainActivity : FragmentActivity() {
             return LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 setPadding(dp(11), dp(9), dp(11), dp(9))
-                background = roundedBackground(0x22FFFFFF, dp(15))
+                background = roundedBackground(0xFFF0F4EF.toInt(), dp(15))
                 addView(TextView(this@MainActivity).apply {
                     text = "$symbol  $title"
                     textSize = 11f
-                    setTextColor(0xFFE4EEE8.toInt())
+                    setTextColor(FinancePalette.secondary)
                     gravity = Gravity.RIGHT
                 })
                 addView(TextView(this@MainActivity).apply {
                     text = DB.fmt(value)
                     textSize = 17f
                     setTypeface(null, Typeface.BOLD)
-                    setTextColor(FinancePalette.white)
+                    setTextColor(FinancePalette.primary)
                     fontFeatureSettings = "\"tnum\""
                     gravity = Gravity.RIGHT
                     setPadding(0, dp(5), 0, 0)
@@ -902,7 +906,7 @@ class MainActivity : FragmentActivity() {
                 addView(TextView(this@MainActivity).apply {
                     text = "تومان"
                     textSize = 10f
-                    setTextColor(FinancePalette.gold)
+                    setTextColor(FinancePalette.goldDeep)
                     gravity = Gravity.RIGHT
                 })
             }
