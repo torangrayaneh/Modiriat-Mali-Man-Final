@@ -158,6 +158,7 @@ class LoanManagementActivity : FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        FinancePalette.configure(this)
         render()
     }
 
@@ -172,7 +173,7 @@ class LoanManagementActivity : FragmentActivity() {
         isAllCaps=false
         minHeight=dp(48)
         textSize=14f
-        setTextColor(FinancePalette.white)
+        setTextColor(FinancePalette.onAccent)
         typeface=android.graphics.Typeface.create("sans-serif-medium",android.graphics.Typeface.NORMAL)
         background=android.graphics.drawable.GradientDrawable().apply {
             setColor(FinancePalette.accent)
@@ -201,7 +202,7 @@ class LoanManagementActivity : FragmentActivity() {
     private fun render() {
         window.statusBarColor=FinancePalette.background
         window.navigationBarColor=FinancePalette.background
-        window.decorView.systemUiVisibility=View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
+        window.decorView.systemUiVisibility=if(FinancePalette.isDark) 0 else View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR or View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR
         val scroll=ScrollView(this)
         root=LinearLayout(this).apply {
             orientation=LinearLayout.VERTICAL
