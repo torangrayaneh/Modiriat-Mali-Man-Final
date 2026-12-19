@@ -42,7 +42,17 @@ class PersonAccountsActivity:Activity(){
   // This guarantees both modules read/write the same finance.db file.
   db=DB(this).writableDatabase
   db.execSQL("CREATE TABLE IF NOT EXISTS people(id INTEGER PRIMARY KEY AUTOINCREMENT,name TEXT NOT NULL UNIQUE,phone TEXT,note TEXT)")
-  db.execSQL("CREATE TABLE IF NOT EXISTS person_transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,person_id INTEGER NOT NULL,kind TEXT NOT NULL,amount INTEGER NOT NULL,day TEXT NOT NULL,note TEXT)")
+  db.execSQL("CREATE TABLE IF NOT EXISTS person_transactions(id INTEGER PRIMARY KEY AUTOINCREMENT,person_id INTEGER NOT NULL,kind TEXT NOT NULL,amount INTEGER NOT NULL,day TEXT NOT NULL,note TEXT,statement_cycle INTEGER NOT NULL DEFAULT 1)")
+  try{db.execSQL("ALTER TABLE person_transactions ADD COLUMN statement_cycle INTEGER NOT NULL DEFAULT 1")}catch(_:Exception){}
+  db.execSQL("CREATE TABLE IF NOT EXISTS person_statement_state(person_id INTEGER PRIMARY KEY,current_cycle INTEGER NOT NULL DEFAULT 1)")
+  val legacyPeople=db.rawQuery("SELECT id FROM people",null)
+  while(legacyPeople.moveToNext()){
+   val personId=legacyPeople.getLong(0)
+   val exists=db.rawQuery("SELECT current_cycle FROM person_statement_state WHERE person_id=?",arrayOf(personId.toString()))
+   val hasState=exists.moveToFirst();exists.close()
+   if(!hasState){val initialCycle=if(bal(personId)==0L)2L else 1L;val state=ContentValues().apply{put("person_id",personId);put("current_cycle",initialCycle)};db.insert("person_statement_state",null,state)}
+  }
+  legacyPeople.close()
   db.execSQL("CREATE INDEX IF NOT EXISTS idx_person_tx ON person_transactions(person_id,day,id)")
   showList()
  }
@@ -107,6 +117,24 @@ class PersonAccountsActivity:Activity(){
  private fun bal(id:Long):Long{
   val c=db.rawQuery("SELECT COALESCE(SUM(CASE WHEN kind='received' THEN amount ELSE -amount END),0) FROM person_transactions WHERE person_id=?",arrayOf(id.toString()))
   c.moveToFirst();val n=c.getLong(0);c.close();return n
+ }
+ private fun ensureStatementState(personId:Long){
+  val c=db.rawQuery("SELECT current_cycle FROM person_statement_state WHERE person_id=?",arrayOf(personId.toString()))
+  val exists=c.moveToFirst();c.close()
+  if(!exists){val initial=if(bal(personId)==0L)2L else 1L;val v=ContentValues().apply{put("person_id",personId);put("current_cycle",initial)};db.insert("person_statement_state",null,v)}
+ }
+ private fun currentStatementCycle(personId:Long):Long{
+  ensureStatementState(personId)
+  val c=db.rawQuery("SELECT current_cycle FROM person_statement_state WHERE person_id=?",arrayOf(personId.toString()))
+  c.moveToFirst();val cycle=c.getLong(0);c.close();return cycle
+ }
+ private fun setStatementCycle(personId:Long,cycle:Long){
+  val v=ContentValues().apply{put("current_cycle",cycle)}
+  db.update("person_statement_state",v,"person_id=?",arrayOf(personId.toString()))
+ }
+ private fun statementCycleBalance(personId:Long,cycle:Long):Long{
+  val c=db.rawQuery("SELECT COALESCE(SUM(CASE WHEN kind='received' THEN amount ELSE -amount END),0) FROM person_transactions WHERE person_id=? AND statement_cycle=?",arrayOf(personId.toString(),cycle.toString()))
+  c.moveToFirst();val value=c.getLong(0);c.close();return value
  }
  private fun status(b:Long)=when{b>0L->"بدهکارم";b<0L->"طلبکارم";else->"تسویه"}
  private fun showList(){
@@ -203,9 +231,12 @@ class PersonAccountsActivity:Activity(){
    else{
     val normalized="%04d-%02d-%02d".format(Locale.US,parts[0].toInt(),parts[1].toInt(),parts[2].toInt())
     val kind=if(type.selectedItemPosition==0)"received" else "paid"
-    val v=ContentValues().apply{put("person_id",id);put("kind",kind);put("amount",value);put("day",normalized);put("note",memo.text.toString().trim())}
+    ensureStatementState(id)
+    var cycle=currentStatementCycle(id)
+    if(statementCycleBalance(id,cycle)==0L){cycle+=1L;setStatementCycle(id,cycle)}
+    val v=ContentValues().apply{put("person_id",id);put("kind",kind);put("amount",value);put("day",normalized);put("note",memo.text.toString().trim());put("statement_cycle",cycle)}
     if(db.insert("person_transactions",null,v)==-1L)toast("ثبت عملیات انجام نشد")
-    else{toast("عملیات ثبت شد");askToSendSmsReport(id,name,kind,value,normalized,memo.text.toString().trim(),bal(id));showPerson(id)}
+    else{toast("عملیات ثبت شد");askToSendSmsReport(id,name,kind,value,normalized,memo.text.toString().trim(),cycle,statementCycleBalance(id,cycle));showPerson(id)}
    }
   }
   val tools=LinearLayout(this).apply{orientation=LinearLayout.HORIZONTAL;layoutDirection=View.LAYOUT_DIRECTION_RTL}
@@ -239,49 +270,45 @@ class PersonAccountsActivity:Activity(){
   c.close()
   btn("بازگشت به فهرست اشخاص",secondary=true){showList()}
  }
- private fun askToSendSmsReport(id:Long,name:String,kind:String,amount:Long,day:String,note:String,balance:Long){
-  val c=db.rawQuery("SELECT phone FROM people WHERE id=?",arrayOf(id.toString()))
-  val phone=if(c.moveToFirst())c.getString(0).orEmpty().trim() else ""
-  c.close()
-  if(phone.isBlank()){
-   AlertDialog.Builder(this)
-    .setTitle("شماره تماس ثبت نشده")
-    .setMessage("تراکنش ذخیره شد، اما برای ارسال پیامک باید شماره موبایل این شخص را در مشخصات او ثبت کنید.")
-    .setPositiveButton("ویرایش مشخصات"){_,_->editPersonForSms(id)}
-    .setNegativeButton("فعلاً نه",null).show()
-   return
-  }
-  val transactionLabel=if(kind=="received")"دریافت از شما" else "پرداخت به شما"
-  val message=buildString{
-   append("گزارش حساب ")
-   append(name)
-   append("\nآخرین تراکنش: ")
-   append(transactionLabel)
-   append("\nمبلغ: ")
-   append(paMoney(amount))
-   append(" تومان\nتاریخ: ")
-   append(day)
-   if(note.isNotBlank())append("\nشرح: ").append(note)
-   append("\nمانده حساب: ")
-   append(paMoney(kotlin.math.abs(balance)))
-   append(" تومان (")
-   append(status(balance))
-   append(")")
-  }
-  AlertDialog.Builder(this)
-   .setTitle("ارسال گزارش پیامکی؟")
-   .setMessage("تراکنش ثبت شد. گزارش آخرین تراکنش و مانده حساب برای "+name+" آماده ارسال است.")
-   .setPositiveButton("باز کردن پیامک"){_,_->
-    try{
-     val sms=Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(phone)))
-     sms.putExtra("sms_body",message)
-     startActivity(sms)
-    }catch(e:Exception){toast("برنامه پیامک در دسترس نیست")}
+ private fun askToSendSmsReport(id:Long,name:String,kind:String,amount:Long,day:String,note:String,cycle:Long,balance:Long){
+   val c=db.rawQuery("SELECT phone FROM people WHERE id=?",arrayOf(id.toString()))
+   val phone=if(c.moveToFirst())c.getString(0).orEmpty().trim() else ""
+   c.close()
+   if(phone.isBlank()){
+    if(balance==0L)setStatementCycle(id,cycle+1L)
+    AlertDialog.Builder(this).setTitle("شماره تماس ثبت نشده")
+     .setMessage("تراکنش ذخیره شد، اما برای ارسال صورت‌حساب باید شماره موبایل این شخص را در مشخصات او ثبت کنید.")
+     .setPositiveButton("ویرایش مشخصات"){_,_->editPersonForSms(id)}
+     .setNegativeButton("فعلاً نه",null).show()
+    return
    }
-   .setNegativeButton("بعداً",null)
-   .show()
- }
- private fun editPersonForSms(id:Long){
+   val rows=db.rawQuery("SELECT kind,amount,day,note FROM person_transactions WHERE person_id=? AND statement_cycle=? ORDER BY day,id",arrayOf(id.toString(),cycle.toString()))
+   var received=0L;var paid=0L
+   val details=StringBuilder()
+   while(rows.moveToNext()){
+    val rowKind=rows.getString(0);val rowAmount=rows.getLong(1);val rowDay=rows.getString(2);val rowNote=rows.getString(3).orEmpty()
+    if(rowKind=="received")received+=rowAmount else paid+=rowAmount
+    details.append("\n").append(rowDay).append(" • ").append(if(rowKind=="received")"دریافت از شما: " else "پرداخت به شما: ").append(paMoney(rowAmount)).append(" تومان")
+    if(rowNote.isNotBlank())details.append(" (").append(rowNote).append(")")
+   }
+   rows.close()
+   val message=buildString{
+    append("صورت‌حساب دوره جاری: ").append(name)
+    append("\nریز تمام تراکنش‌ها:").append(details)
+    append("\nجمع دریافت‌ها: ").append(paMoney(received)).append(" تومان")
+    append("\nجمع پرداخت‌ها: ").append(paMoney(paid)).append(" تومان")
+    append("\nمانده: ").append(paMoney(kotlin.math.abs(balance))).append(" تومان")
+    append(if(balance==0L)"\nوضعیت: تسویه کامل" else "\nوضعیت: "+status(balance))
+   }
+   if(balance==0L)setStatementCycle(id,cycle+1L)
+   AlertDialog.Builder(this).setTitle("ارسال صورت‌حساب پیامکی؟")
+    .setMessage("صورت‌حساب شامل تمام تراکنش‌های این دوره ("+paMoney(received)+" دریافت و "+paMoney(paid)+" پرداخت) است.")
+    .setPositiveButton("باز کردن پیامک"){_,_->
+     try{val sms=Intent(Intent.ACTION_SENDTO,Uri.parse("smsto:"+Uri.encode(phone)));sms.putExtra("sms_body",message);startActivity(sms)}
+     catch(e:Exception){toast("برنامه پیامک در دسترس نیست")}
+    }.setNegativeButton("بعداً",null).show()
+  }
+private fun editPersonForSms(id:Long){
   val p=db.rawQuery("SELECT name,phone,note FROM people WHERE id=?",arrayOf(id.toString()))
   if(!p.moveToFirst()){p.close();return}
   val name=p.getString(0);val phone=p.getString(1).orEmpty();val note=p.getString(2).orEmpty();p.close()
