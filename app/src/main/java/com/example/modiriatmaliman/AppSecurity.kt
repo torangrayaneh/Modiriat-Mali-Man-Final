@@ -1,6 +1,8 @@
 package com.example.modiriatmaliman
 
 import android.app.AlertDialog
+import android.app.KeyguardManager
+import android.os.Build
 import android.widget.Toast
 import androidx.biometric.BiometricManager
 import androidx.biometric.BiometricPrompt
@@ -13,29 +15,44 @@ object AppSecurity {
             BiometricManager.Authenticators.DEVICE_CREDENTIAL
 
     /**
-     * Authenticate with a strong biometric when available, or fall back to
-     * the phone's screen-lock PIN/password/pattern. Phones without a
-     * fingerprint sensor can therefore still enter the app securely.
+     * Uses fingerprint when available and the device PIN/password/pattern as
+     * the alternative. A fingerprint sensor is never required.
      */
     fun requireFingerprint(activity: FragmentActivity, onSuccess: () -> Unit) {
+        val keyguard = activity.getSystemService(KeyguardManager::class.java)
+        if (keyguard == null || !keyguard.isDeviceSecure) {
+            AlertDialog.Builder(activity)
+                .setTitle("ورود امن به مدیریت مالی من")
+                .setMessage("برای ورود، ابتدا از تنظیمات گوشی یک قفل صفحه شامل رمز عبور، پین یا الگو فعال کنید. وجود حسگر اثر انگشت لازم نیست.")
+                .setPositiveButton("متوجه شدم") { _, _ -> activity.finish() }
+                .setCancelable(false)
+                .show()
+            return
+        }
+
         val manager = BiometricManager.from(activity)
         val state = manager.canAuthenticate(AUTHENTICATORS)
 
-        if (state != BiometricManager.BIOMETRIC_SUCCESS) {
+        // On devices without a biometric sensor, Android's device credential
+        // is still a valid authentication method. Do not reject these devices
+        // merely because biometric hardware/enrollment is unavailable.
+        val credentialOnlyDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R &&
+            manager.canAuthenticate(BiometricManager.Authenticators.DEVICE_CREDENTIAL) ==
+            BiometricManager.BIOMETRIC_SUCCESS
+
+        if (state != BiometricManager.BIOMETRIC_SUCCESS && !credentialOnlyDevice) {
             val message = when (state) {
-                BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ->
-                    "برای ورود، ابتدا قفل صفحه گوشی (رمز عبور، پین یا الگو) را در تنظیمات فعال کنید."
-                BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ->
-                    "حسگر اثر انگشت در دسترس نیست؛ برای ورود باید قفل صفحه گوشی را فعال کنید."
                 BiometricManager.BIOMETRIC_ERROR_HW_UNAVAILABLE ->
-                    "احراز هویت فعلاً در دسترس نیست. قفل صفحه گوشی را بررسی کنید."
+                    "احراز هویت فعلاً در دسترس نیست. لطفاً دوباره تلاش کنید."
+                BiometricManager.BIOMETRIC_ERROR_SECURITY_UPDATE_REQUIRED ->
+                    "برای ورود امن، به‌روزرسانی امنیتی گوشی را نصب کنید."
                 else ->
-                    "برای ورود امن، قفل صفحه گوشی را فعال کنید و دوباره تلاش کنید."
+                    "ورود با قفل صفحه در این نسخه اندروید پشتیبانی نمی‌شود. لطفاً اندروید گوشی را به‌روزرسانی کنید."
             }
             AlertDialog.Builder(activity)
                 .setTitle("ورود امن به مدیریت مالی من")
                 .setMessage(message)
-                .setPositiveButton("متوجه شدم") { _, _ -> activity.finish() }
+                .setPositiveButton("بستن") { _, _ -> activity.finish() }
                 .setCancelable(false)
                 .show()
             return
@@ -50,6 +67,7 @@ object AppSecurity {
                 }
 
                 override fun onAuthenticationError(errorCode: Int, errString: CharSequence) {
+                    if (activity.isFinishing || activity.isDestroyed) return
                     Toast.makeText(
                         activity,
                         "ورود انجام نشد: $errString",
@@ -62,7 +80,7 @@ object AppSecurity {
 
         val info = BiometricPrompt.PromptInfo.Builder()
             .setTitle("ورود امن به مدیریت مالی من")
-            .setSubtitle("با اثر انگشت یا رمز عبور / پین قفل صفحه گوشی وارد شوید")
+            .setSubtitle("با اثر انگشت یا رمز عبور، پین یا الگوی قفل گوشی وارد شوید")
             .setAllowedAuthenticators(AUTHENTICATORS)
             .build()
 
